@@ -305,6 +305,268 @@ body{
   font-weight:900;font-size:13px;
 }
 
+
+.gk-loader-overlay{
+  position:fixed;inset:0;z-index:1200;display:none;align-items:center;justify-content:center;
+  background:rgba(15,23,42,.36);backdrop-filter:blur(4px);
+}
+.gk-loader-overlay.show{display:flex}
+.gk-spinner-ring{
+  width:68px;height:68px;border-radius:50%;
+  border:6px solid rgba(255,255,255,.28);
+  border-top-color:#ffd43b;border-right-color:#0ea5e9;
+  animation:gkSpin .75s linear infinite;
+  box-shadow:0 10px 28px rgba(15,23,42,.28);
+}
+@keyframes gkSpin{to{transform:rotate(360deg)}}
+
+
+.lock-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  font-size:11px;font-weight:900;background:#0f172a;color:#ffd43b;border:1px solid #334155;
+}
+.delivered-timer-pill{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;
+  font-size:11px;font-weight:800;background:#ecfdf5;color:#15803d;border:1px solid #86efac;
+}
+
+
+/* =========================================================
+   v19 UI/UX REDESIGN — Clean, Modern, Elevated Design System
+   ========================================================= */
+:root{
+  --gk-bg:#f4f7fb;
+  --gk-surface:#ffffff;
+  --gk-navy:#0f2744;
+  --gk-navy-mid:#1a3d66;
+  --gk-blue:#1565c0;
+  --gk-sky:#0ea5e9;
+  --gk-gold:#ffd43b;
+  --gk-gold-deep:#f59e0b;
+  --gk-text:#0f172a;
+  --gk-muted:#64748b;
+  --gk-border:#e2e8f0;
+  --gk-border-soft:#eef2f7;
+  --gk-green:#16a34a;
+  --gk-red:#dc2626;
+  --gk-shadow-sm:0 4px 14px rgba(15,39,68,.05);
+  --gk-shadow-md:0 12px 32px rgba(15,39,68,.08);
+  --gk-shadow-lg:0 20px 50px rgba(15,39,68,.12);
+}
+
+body{
+  background:
+    radial-gradient(960px 420px at 15% -80px, rgba(14,165,233,.13), transparent 65%),
+    radial-gradient(840px 380px at 88% -60px, rgba(255,212,59,.14), transparent 62%),
+    linear-gradient(180deg,#f8faff 0%,#f1f5fb 100%) !important;
+  color:var(--gk-text) !important;
+  -webkit-font-smoothing:antialiased;
+}
+
+.topbar{
+  background:linear-gradient(125deg,var(--gk-navy) 0%,var(--gk-blue) 60%,var(--gk-sky) 100%) !important;
+  padding:16px 22px !important;
+  border-bottom:1px solid rgba(255,255,255,.16) !important;
+  box-shadow:0 10px 28px rgba(15,39,68,.16) !important;
+  position:sticky;top:0;z-index:200;
+}
+.brand-badge{
+  background:linear-gradient(135deg,#ffe066,var(--gk-gold-deep)) !important;
+  color:var(--gk-navy) !important;
+  border-radius:14px !important;
+  box-shadow:0 6px 16px rgba(245,158,11,.38), inset 0 0 0 2px rgba(255,255,255,.65) !important;
+}
+.pill-btn{
+  backdrop-filter:blur(8px);
+  transition:transform .14s ease, background .16s ease, box-shadow .16s ease;
+}
+.pill-btn:hover{transform:translateY(-1px);box-shadow:0 6px 16px rgba(15,23,42,.14)}
+
+.gk-splash{
+  background:linear-gradient(130deg,var(--gk-navy) 0%,var(--gk-navy-mid) 45%,var(--gk-blue) 100%) !important;
+  border-radius:26px !important;
+  padding:22px 22px !important;
+  margin-bottom:20px !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+  box-shadow:var(--gk-shadow-lg) !important;
+}
+.gk-splash-copy b{font-size:20px !important;letter-spacing:-.4px !important}
+.gk-splash-copy small{font-size:12px !important;color:#dbeafe !important;opacity:.92}
+
+.portal-grid{
+  gap:16px !important;
+  margin-bottom:22px !important;
+}
+.portal-card{
+  background:rgba(255,255,255,.94) !important;
+  backdrop-filter:blur(10px);
+  border:1.5px solid var(--gk-border) !important;
+  border-radius:24px !important;
+  padding:26px 18px !important;
+  box-shadow:var(--gk-shadow-sm) !important;
+  transition:transform .22s cubic-bezier(.2,.8,.2,1), box-shadow .22s ease, border-color .22s ease !important;
+}
+.portal-card:hover{
+  transform:translateY(-5px) !important;
+  border-color:var(--gk-blue) !important;
+  box-shadow:var(--gk-shadow-md) !important;
+}
+.portal-card.active{
+  border-color:var(--gk-blue) !important;
+  background:linear-gradient(180deg,#ffffff 0%,#f0f7ff 100%) !important;
+  box-shadow:0 16px 36px rgba(21,101,192,.16) !important;
+}
+.portal-ico{
+  width:64px !important;height:64px !important;border-radius:20px !important;
+  font-size:30px !important;
+  box-shadow:inset 0 0 0 1px rgba(15,23,42,.05), 0 8px 18px rgba(15,23,42,.06);
+}
+.portal-card b{font-size:18px !important;color:var(--gk-navy) !important;margin-top:4px}
+
+.portal-focus-bar{
+  background:rgba(255,255,255,.96) !important;
+  backdrop-filter:blur(10px);
+  border:1.5px solid var(--gk-border) !important;
+  border-radius:22px !important;
+  padding:14px 18px !important;
+  box-shadow:var(--gk-shadow-sm) !important;
+}
+
+.card{
+  background:var(--gk-surface) !important;
+  border:1px solid var(--gk-border-soft) !important;
+  border-radius:22px !important;
+  padding:20px !important;
+  box-shadow:var(--gk-shadow-sm) !important;
+}
+.card h2,.card h3{color:var(--gk-navy) !important;letter-spacing:-.2px}
+
+.auth-box{
+  border:1.5px solid var(--gk-border) !important;
+  border-radius:28px !important;
+  padding:30px 24px !important;
+  box-shadow:var(--gk-shadow-md) !important;
+}
+.google-btn{
+  border:1.5px solid #cbd5e1 !important;
+  border-radius:16px !important;
+  padding:15px 20px !important;
+  font-size:14.5px !important;
+  box-shadow:0 8px 22px rgba(15,39,68,.08) !important;
+  transition:transform .16s ease, box-shadow .16s ease, border-color .16s ease !important;
+}
+.google-btn:hover{
+  transform:translateY(-2px);
+  border-color:var(--gk-blue) !important;
+  box-shadow:0 12px 26px rgba(21,101,192,.16) !important;
+}
+
+.stats-grid{gap:12px !important;margin-bottom:16px !important}
+.stat-tile{
+  background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%) !important;
+  border:1px solid var(--gk-border) !important;
+  border-radius:18px !important;
+  padding:15px 16px !important;
+  box-shadow:0 6px 18px rgba(15,39,68,.04) !important;
+  transition:transform .18s ease, box-shadow .18s ease;
+}
+.stat-tile:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,39,68,.08) !important}
+.stat-tile small{font-size:11.5px !important;color:var(--gk-muted) !important;letter-spacing:.15px}
+.stat-tile b{font-size:24px !important;color:var(--gk-navy) !important}
+
+.tabs{
+  gap:8px !important;padding:6px !important;
+  background:rgba(255,255,255,.78);
+  border:1px solid var(--gk-border);
+  border-radius:16px;
+  margin-bottom:14px !important;
+}
+.tab{
+  border:0 !important;
+  background:transparent !important;
+  color:var(--gk-muted) !important;
+  border-radius:12px !important;
+  padding:9px 15px !important;
+  transition:all .16s ease;
+}
+.tab:hover{background:#eef4fc !important;color:var(--gk-navy) !important}
+.tab.active{
+  background:linear-gradient(135deg,var(--gk-navy) 0%,var(--gk-blue) 100%) !important;
+  color:#fff !important;
+  box-shadow:0 6px 16px rgba(21,101,192,.24);
+}
+
+.list-item{
+  border:1px solid var(--gk-border) !important;
+  border-radius:18px !important;
+  padding:15px 16px !important;
+  background:linear-gradient(180deg,#ffffff 0%,#fcfdff 100%) !important;
+  box-shadow:0 4px 14px rgba(15,39,68,.03);
+  transition:border-color .16s ease, box-shadow .16s ease;
+}
+.list-item:hover{
+  border-color:#cbd5e1 !important;
+  box-shadow:0 10px 24px rgba(15,39,68,.06);
+}
+
+.field input,.field select,.field textarea,
+.filter-bar input,.filter-bar select{
+  background:#f8fafc !important;
+  border:1.5px solid var(--gk-border) !important;
+  border-radius:13px !important;
+  transition:border-color .16s ease, box-shadow .16s ease, background .16s ease;
+}
+.field input:focus,.field select:focus,.field textarea:focus,
+.filter-bar input:focus,.filter-bar select:focus{
+  background:#fff !important;
+  border-color:var(--gk-blue) !important;
+  box-shadow:0 0 0 4px rgba(21,101,192,.12) !important;
+}
+
+.btn{
+  border-radius:12px !important;
+  padding:10px 15px !important;
+  letter-spacing:.1px;
+  transition:transform .12s ease, box-shadow .16s ease, filter .16s ease !important;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--gk-blue) 0%,var(--gk-sky) 100%) !important;
+  box-shadow:0 6px 16px rgba(21,101,192,.22);
+}
+.btn-green{
+  background:linear-gradient(135deg,#15803d 0%,#22c55e 100%) !important;
+  box-shadow:0 6px 16px rgba(22,163,74,.22);
+}
+.btn-red{
+  background:linear-gradient(135deg,#b91c1c 0%,#ef4444 100%) !important;
+  box-shadow:0 6px 16px rgba(220,38,38,.2);
+}
+.btn-outline{
+  background:#fff !important;
+  border:1.5px solid #cbd5e1 !important;
+  color:var(--gk-navy) !important;
+}
+.btn:hover{filter:brightness(1.04);transform:translateY(-1px)}
+.btn:active{transform:scale(.97)}
+
+.price-item-card{
+  border-radius:18px !important;
+  border:1px solid var(--gk-border) !important;
+  transition:border-color .16s ease, box-shadow .16s ease;
+}
+.price-item-card:hover{
+  border-color:#bfdbfe !important;
+  box-shadow:0 10px 24px rgba(21,101,192,.08) !important;
+}
+
+.toast{
+  border-radius:14px !important;
+  background:rgba(15,39,68,.95) !important;
+  backdrop-filter:blur(8px);
+  border:1px solid rgba(255,255,255,.14);
+  padding:12px 20px !important;
+}
+
 </style>
 </head>
 <body>
@@ -351,6 +613,7 @@ body{
 </main>
 
 <div class="toast" id="toast"></div>
+<div class="gk-loader-overlay" id="gkLoaderOverlay" aria-hidden="true"><div class="gk-spinner-ring"></div></div>
 
 <div class="reg-success-modal" id="regSuccessModal" onclick="if(event.target===this)closeRegSuccessModal()">
   <div class="reg-success-card">
@@ -391,6 +654,89 @@ let adminTab = "approvals";
 let myRiderProfile = null;
 let mySellerProfile = null;
 let sigDrawing = false, sigHasStroke = false;
+
+
+let _gkBusyDepth = 0;
+function showLoader(){
+  _gkBusyDepth++;
+  document.getElementById("gkLoaderOverlay")?.classList.add("show");
+}
+function hideLoader(){
+  _gkBusyDepth = Math.max(0, _gkBusyDepth - 1);
+  if(_gkBusyDepth === 0){
+    document.getElementById("gkLoaderOverlay")?.classList.remove("show");
+  }
+}
+async function withLoading(fn){
+  showLoader();
+  try{ return await fn(); }
+  finally{ hideLoader(); }
+}
+
+const ORDER_STAGE_RANK = {
+  "Pending": 0,
+  "Confirmation Call": 1,
+  "Confirmed": 2,
+  "Packing": 3,
+  "Dispatched": 4,
+  "Picked Up": 4,
+  "Delivered": 5,
+  "Cancelled": 99
+};
+
+
+const DELIVERED_HIDE_MS = 18 * 60 * 1000; // 18 minutes (15-20 min window)
+
+function getOrderDeliveredAtMs(order){
+  const raw = order?.deliveredAt;
+  if(!raw) return null;
+  if(typeof raw === "number") return raw;
+  if(typeof raw === "string"){
+    const t = Date.parse(raw);
+    return Number.isNaN(t) ? null : t;
+  }
+  if(typeof raw.toMillis === "function") return raw.toMillis();
+  if(typeof raw.seconds === "number") return raw.seconds * 1000;
+  return null;
+}
+
+function isOrderExpiredFromRider(order){
+  if(String(order?.status || "") !== "Delivered") return false;
+  const ms = getOrderDeliveredAtMs(order);
+  if(!ms) return false;
+  return (Date.now() - ms) >= DELIVERED_HIDE_MS;
+}
+
+function formatRemainingHideMin(order){
+  const ms = getOrderDeliveredAtMs(order);
+  if(!ms) return "15-20m";
+  const rem = Math.max(0, DELIVERED_HIDE_MS - (Date.now() - ms));
+  const mins = Math.ceil(rem / 60000);
+  return mins + "m left";
+}
+
+function canRoleTransitionOrder(order, role, nextStatus){
+  const cur = String(order?.status || "Pending");
+  if(cur === "Delivered" || order?.statusLocked === true) return false;
+  if(cur === "Cancelled") return false;
+  if(role === "admin"){
+    // Admin can only move forward up to Confirmed or Cancel before dispatch
+    if(nextStatus === "Cancelled") return ["Pending","Confirmation Call","Confirmed"].includes(cur);
+    return ["Pending","Confirmation Call","Confirmed"].includes(nextStatus)
+      && (ORDER_STAGE_RANK[nextStatus] ?? 0) >= (ORDER_STAGE_RANK[cur] ?? 0);
+  }
+  if(role === "seller"){
+    // Seller can ONLY pack Admin-confirmed orders (Confirmed -> Packing)
+    return cur === "Confirmed" && nextStatus === "Packing";
+  }
+  if(role === "rider"){
+    // Rider can ONLY pickup after Seller packed (Packing -> Dispatched) and deliver after dispatch (Dispatched/Picked Up -> Delivered)
+    if(nextStatus === "Dispatched") return cur === "Packing" && order?.packetConfirmed === true;
+    if(nextStatus === "Delivered") return (cur === "Dispatched" || cur === "Picked Up") && Boolean(order?.pickedUpBy);
+    return false;
+  }
+  return false;
+}
 
 function toast(msg){
   const el = document.getElementById("toast");
@@ -453,7 +799,7 @@ async function googleLogin(){
     toast("Login failed: " + (e.message||e.code));
   }
 }
-function signOutHub(){ if(auth) auth.signOut().then(()=>toast("Logged out")); }
+function signOutHub(){ if(window._sellerOrdersUnsub){ window._sellerOrdersUnsub(); window._sellerOrdersUnsub = null; } if(auth) auth.signOut().then(()=>toast("Logged out")); }
 function openAuthForCurrentPortal(){ googleLogin(); }
 function goPortalPicker(){ window.scrollTo({top:0,behavior:"smooth"}); }
 
@@ -469,6 +815,7 @@ function selectPortal(p){
   renderWorkspace();
 }
 function exitToPortalHub(){
+  if(window._sellerOrdersUnsub){ window._sellerOrdersUnsub(); window._sellerOrdersUnsub = null; }
   enteredPortal = null;
   document.body.classList.remove("in-panel");
   renderWorkspace();
@@ -625,8 +972,11 @@ async function loadRiderOrders(){
   const box = document.getElementById("riderOrdersList");
   if(!box || !db) return;
   try{
-    const snap = await db.collection("gumaniHubOrders").where("status","in",["Confirmed","Packing","Dispatched","Picked Up"]).get();
-    const rows = snap.docs.map(d=>({id:d.id,...d.data()}));
+    const snap = await db.collection("gumaniHubOrders").limit(80).get();
+    const allowed = ["Confirmed","Packing"];
+    const rows = snap.docs
+      .map(d=>({id:d.id,...d.data()}))
+      .filter(o=>allowed.includes(String(o.status||"")) && !shouldHideFromSellerQueue(o));
     if(!rows.length){ box.innerHTML = "<p class='sub'>Abhi koi pickup/delivery order nahi hai.</p>"; return; }
     window._riderOrdersCache = rows;
     renderRiderOrdersRows(rows);
@@ -639,21 +989,35 @@ function renderRiderOrdersRows(rows){
   if(!box) return;
   box.innerHTML = rows.length ? rows.map(o=>{
     const qr = o.qrToken || ("QR-" + o.id.slice(0,8).toUpperCase());
-    const isPicked = o.status === "Picked Up" || o.status === "Dispatched";
+    const st = String(o.status || "Pending");
+    const isConfirmedLocked = st === "Confirmed";
+    const isPackingReady = st === "Packing" && o.packetConfirmed === true;
+    const isPicked = st === "Picked Up" || st === "Dispatched";
+    const isDelivered = st === "Delivered";
     const itemsText = (o.items||[]).map(i=>`${safe(i.name)} × ${i.qty}`).join(", ") || "Parcel";
     const riderPhone = o.assignedRiderPhone || myRiderProfile?.phone || "";
+    let actionHtml = `<span class="lock-pill">🔒 Locked</span>`;
+    if(isConfirmedLocked){
+      actionHtml = `<span class="lock-pill">🔒 Confirmed · Seller Packing Pending</span>`;
+    }else if(isPackingReady){
+      actionHtml = `<button type="button" class="btn btn-primary" onclick="openRiderScanModal('${o.id}','pickup','${safe(qr)}')">Scan to Pickup</button>`;
+    }else if(st === "Packing"){
+      actionHtml = `<span class="lock-pill">🔒 Awaiting Packet Confirm</span>`;
+    }else if(isPicked){
+      actionHtml = `<button type="button" class="btn btn-green" onclick="openRiderScanModal('${o.id}','deliver','${safe(qr)}')">Scan &amp; Sign to Deliver</button>`;
+    }else if(isDelivered){
+      actionHtml = `<span class="lock-pill">🔒 Delivered</span> <span class="delivered-timer-pill">⏱ ${safe(formatRemainingHideMin(o))}</span>`;
+    }
     return `<div class="list-item">
       <div>
-        <b>Order #${safe(o.id.slice(0,8).toUpperCase())}</b> <span class="badge ${isPicked?'b-picked':'b-pending'}">${safe(o.status)}</span>
+        <b>Order #${safe(o.id.slice(0,8).toUpperCase())}</b>
+        <span class="badge ${isDelivered?'b-delivered':isPicked?'b-picked':'b-pending'}">${safe(st)}</span>
+        <span class="lock-pill">🔒 Locked</span>
         <small>Parcel: <b>${itemsText}</b></small>
         <small>${safe(o.customerName||'Customer')} · ${safe(o.customerPhone||'')} · ${safe(o.village||'')}</small>
         <small>Rider Contact: <b>${safe(riderPhone||'—')}</b> · COD: <b>${money(o.subtotal||0)}</b> · QR: <code>${safe(qr)}</code></small>
       </div>
-      <div class="actions-inline">
-        ${!isPicked
-          ? `<button type="button" class="btn btn-primary" onclick="openRiderScanModal('${o.id}','pickup','${safe(qr)}')">Scan to Pickup</button>`
-          : `<button type="button" class="btn btn-green" onclick="openRiderScanModal('${o.id}','deliver','${safe(qr)}')">Scan &amp; Sign to Deliver</button>`}
-      </div>
+      <div class="actions-inline">${actionHtml}</div>
     </div>`;
   }).join("") : "<p class='sub'>No matching orders.</p>";
 }
@@ -804,27 +1168,39 @@ async function confirmRiderScan(orderId, mode, expectedQr){
     toast("QR mismatch! Expected: " + expectedQr);
     return;
   }
+  const snap = await db.collection("gumaniHubOrders").doc(orderId).get();
+  const curOrder = snap.exists ? (snap.data()||{}) : {};
   if(mode === "pickup"){
-    await db.collection("gumaniHubOrders").doc(orderId).update({
+    if(!canRoleTransitionOrder(curOrder, "rider", "Dispatched")){
+      toast("Blocked: Seller packet confirmation ke baad hi pickup hoga");
+      return;
+    }
+    await withLoading(()=> db.collection("gumaniHubOrders").doc(orderId).update({
       status: "Dispatched",
       pickedUpBy: currentUser.uid,
-      pickedUpAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    toast("Order Picked Up via QR ✓");
+      pickedUpAt: firebase.firestore.FieldValue.serverTimestamp(),
+      "statusHistory.Dispatched": new Date().toISOString()
+    }));
+    toast("QR Verified -> Status Dispatched ✓");
     loadRiderOrders();
   }else{
+    if(!canRoleTransitionOrder(curOrder, "rider", "Delivered")){
+      toast("Blocked: Order already locked ya dispatch nahi hua");
+      return;
+    }
     const c = document.getElementById("sigCanvas");
     if(!sigHasStroke || !c){ toast("Delivery ke liye customer signature zaroori hai"); return; }
     const sigDataUrl = c.toDataURL("image/png");
-    await db.collection("gumaniHubOrders").doc(orderId).update({
+    await withLoading(()=> db.collection("gumaniHubOrders").doc(orderId).update({
       status: "Delivered",
       qrUsed: true,
       customerSignature: sigDataUrl,
       deliveredBy: currentUser.uid,
       statusLocked: true,
-      deliveredAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-    toast("Order Delivered with Signature ✓");
+      deliveredAt: firebase.firestore.FieldValue.serverTimestamp(),
+      "statusHistory.Delivered": new Date().toISOString()
+    }));
+    toast("Order Delivered & Locked ✓");
     loadRiderOrders();
   }
 }
@@ -882,6 +1258,12 @@ async function renderSellerPortal(box){
     <div id="sellerOrdersBox">Loading...</div>
   </div>`;
   loadSellerOrders();
+  if(window._sellerOrdersUnsub){ window._sellerOrdersUnsub(); window._sellerOrdersUnsub = null; }
+  if(db){
+    window._sellerOrdersUnsub = db.collection("gumaniHubOrders")
+      .where("status","in",["Confirmed","Packing"])
+      .onSnapshot(()=> loadSellerOrders(), err=> console.warn("Seller snapshot:", err));
+  }
 }
 
 async function submitSellerRegistration(){
@@ -1006,13 +1388,21 @@ async function sellerAddProduct(){
   }
   const mrp = mrpInput > 0 ? mrpInput : Math.round(price*1.12);
   const summary = `${name} (${unit}) · ${category} · ${money(price)} · ${description || "Verified local catalog item"}`;
-  await db.collection("gumaniHubProducts").add({
+  await withLoading(()=> db.collection("gumaniHubProducts").add({
     name, category, unit, price, mrp, description, summary,
     img: check.url, imgVerified: true, active: true,
     sellerUid: currentUser.uid, sellerName: mySellerProfile.shopName,
     createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  });
+  }));
   toast("Verified catalog uploaded to Firebase ✓");
+}
+
+
+function shouldHideFromSellerQueue(order){
+  const st = String(order?.status || "").trim();
+  if(["Dispatched", "Picked Up", "Delivered"].includes(st)) return true;
+  if(isOrderExpiredFromRider(order)) return true;
+  return false;
 }
 
 async function loadSellerOrders(){
@@ -1020,17 +1410,20 @@ async function loadSellerOrders(){
   if(!box) return;
   if(!db){ box.innerHTML = "<p class='sub'>Firebase DB not connected.</p>"; return; }
   try{
-    const snap = await db.collection("gumaniHubOrders").limit(50).get();
+    const snap = await db.collection("gumaniHubOrders").limit(80).get();
     const allowed = ["Confirmed","Packing","Dispatched","Picked Up","Delivered"];
     const rows = snap.docs
       .map(d=>({id:d.id,...d.data()}))
-      .filter(o=>allowed.includes(String(o.status||"")));
+      .filter(o=>allowed.includes(String(o.status||"")) && !isOrderExpiredFromRider(o));
     box.innerHTML = rows.length ? rows.map(o=>{
       const trk = o.trackingId || ("TRK-GK-" + o.id.slice(0,6).toUpperCase());
       const isLocked = ["Packing","Dispatched","Picked Up","Delivered"].includes(o.status);
       return `<div class="list-item">
         <div>
-          <b>Order #${safe(o.id.slice(0,8).toUpperCase())}</b> <span class="badge ${o.status==='Delivered'?'b-delivered':o.status==='Packing'?'b-picked':'b-pending'}">${safe(o.status)}</span>
+          <b>Order #${safe(o.id.slice(0,8).toUpperCase())}</b>
+          <span class="badge ${o.status==='Delivered'?'b-delivered':o.status==='Packing'?'b-picked':'b-pending'}">${safe(o.status)}</span>
+          ${isLocked ? `<span class="lock-pill">🔒 Locked</span>` : ""}
+          ${o.status==='Delivered' ? `<span class="delivered-timer-pill">⏱ ${safe(formatRemainingHideMin(o))}</span>` : ""}
           <small>Tracking ID: <code>${safe(trk)}</code> · COD: <b>${money(o.subtotal||0)}</b></small>
           <small>${safe(o.customerName||'')} · ${safe(o.customerPhone||'')} · ${safe(o.village||'')}</small>
           <small>Items: ${(o.items||[]).map(i=>`${safe(i.name)}x${i.qty}`).join(", ")}</small>
@@ -1039,7 +1432,7 @@ async function loadSellerOrders(){
           <button type="button" class="btn btn-outline" onclick="openSellerLabel('${o.id}','${safe(trk)}')">Label</button>
           ${!isLocked
             ? `<button type="button" class="btn btn-green" onclick="packAndRequestRider('${o.id}','${safe(trk)}')">Pack &amp; Request Rider</button>`
-            : `<span class="badge b-picked">Locked for Rider QR</span>`}
+            : `<span class="lock-pill">🔒 Locked</span>`}
         </div>
       </div>`;
     }).join("") : "<p class='sub'>Abhi koi Admin-confirmed order nahi hai.</p>";
@@ -1061,9 +1454,16 @@ function openSellerLabel(orderId, trk){
 }
 
 async function packAndRequestRider(orderId, trk){
+  const doc = await db.collection("gumaniHubOrders").doc(orderId).get();
+  const o = doc.exists ? (doc.data()||{}) : {};
+  if(!canRoleTransitionOrder(o, "seller", "Packing")){
+    toast("Blocked: Pehle Admin call confirmation zaroori hai");
+    return;
+  }
   const qrToken = "QR-" + Math.random().toString(36).slice(2,8).toUpperCase();
-  await db.collection("gumaniHubOrders").doc(orderId).update({
+  await withLoading(()=> db.collection("gumaniHubOrders").doc(orderId).update({
     status: "Packing",
+    packetConfirmed: true,
     riderRequested: true,
     trackingId: trk,
     qrToken,
@@ -1071,8 +1471,8 @@ async function packAndRequestRider(orderId, trk){
     packedBy: currentUser.uid,
     packedAt: firebase.firestore.FieldValue.serverTimestamp(),
     "statusHistory.Packing": new Date().toISOString()
-  });
-  toast("Packet ready & Rider Requested (Status locked)");
+  }));
+  toast("Packet confirmed & sent to Rider Panel ✓");
   loadSellerOrders();
 }
 
@@ -1199,15 +1599,17 @@ async function stepProductPrice(id, source, dir){
   const valEl = document.getElementById("pm-val-"+id);
   if(valEl) valEl.textContent = money(nextPrice);
   try{
-    if(source === "live"){
-      await db.collection("gumaniHubProducts").doc(id).update({price: nextPrice});
-    }else{
-      await db.collection("gumaniHubPriceOverrides").doc(id).set({
-        price: nextPrice,
-        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, {merge:true});
-      priceOverrides[id] = {...(priceOverrides[id]||{}), price: nextPrice};
-    }
+    await withLoading(async ()=>{
+      if(source === "live"){
+        await db.collection("gumaniHubProducts").doc(id).update({price: nextPrice});
+      }else{
+        await db.collection("gumaniHubPriceOverrides").doc(id).set({
+          price: nextPrice,
+          updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, {merge:true});
+        priceOverrides[id] = {...(priceOverrides[id]||{}), price: nextPrice};
+      }
+    });
     toast(`${item.name}: ${money(nextPrice)} ✓`);
   }catch(e){
     console.error("Price update error:", e);
@@ -1514,8 +1916,17 @@ async function verifyOrderCall(orderId){
   renderWorkspace();
 }
 async function setOrderStatusDirect(orderId, status){
-  await db.collection("gumaniHubOrders").doc(orderId).update({status});
-  toast("Order status updated: " + status);
+  const patch = {
+    status,
+    updatedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    ["statusHistory." + status]: new Date().toISOString()
+  };
+  if(status === "Delivered"){
+    patch.deliveredAt = firebase.firestore.FieldValue.serverTimestamp();
+    patch.statusLocked = true;
+  }
+  await withLoading(()=> db.collection("gumaniHubOrders").doc(orderId).update(patch));
+  toast("Admin status updated: " + status);
 }
 async function adminUploadProduct(){
   const name = (document.getElementById("apName")?.value||"").trim();
@@ -1595,6 +2006,7 @@ async function updateTicketStatus(id, status){
 }
 
 initFirebase();
+setInterval(()=>{ if(activePortal==='rider') loadRiderOrders(); if(activePortal==='seller') loadSellerOrders(); }, 60000);
 renderWorkspace();
 </script>
 </body>

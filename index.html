@@ -420,6 +420,17 @@ body{
   body.drawer-open .gk-side-rail{transform:translateX(0)}
 }
 
+
+.rider-subtabs{display:flex;gap:8px;margin:10px 0 12px;flex-wrap:wrap}
+.rider-subtab{
+  border:1.5px solid var(--gk-border);background:#fff;color:var(--gk-navy);
+  border-radius:999px;padding:8px 16px;font-size:12.5px;font-weight:800;
+}
+.rider-subtab.active{
+  background:linear-gradient(135deg,var(--gk-navy) 0%,var(--gk-blue) 100%);
+  color:#fff;border-color:var(--gk-blue);
+}
+
 </style>
 </head>
 <body>
@@ -469,15 +480,7 @@ body{
 <div class="toast" id="toast"></div>
 <div class="gk-loader-overlay" id="gkLoaderOverlay" aria-hidden="true"><div class="gk-spinner-ring"></div></div>
 
-<div class="reg-success-modal" id="regSuccessModal" onclick="if(event.target===this)closeRegSuccessModal()">
-  <div class="reg-success-card">
-    <div class="reg-check-ring">✓</div>
-    <h2 id="regSuccessTitle" style="margin:0 0 6px;color:#14532d">Registration Submitted</h2>
-    <p id="regSuccessSub" class="sub" style="margin:0">Admin approval ke liye request save ho gayi hai.</p>
-    <div class="reg-token-box" id="regTokenCode">JKSL00</div>
-    <button type="button" class="btn btn-green" style="width:100%" onclick="closeRegSuccessModal()">Continue</button>
-  </div>
-</div>
+
 
 
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -509,6 +512,7 @@ let enteredPortal = null;
 let adminTab = "approvals";
 let sellerTab = "orders";
 let riderTab = "orders";
+let riderQueueTab = "pickup"; // "pickup" | "delivery"
 
 function toggleSideDrawer(force){
   const next = typeof force === "boolean" ? force : !document.body.classList.contains("drawer-open");
@@ -848,16 +852,20 @@ async function renderRiderPortal(box){
   box.innerHTML = `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div>
-        <h2>Pickup &amp; QR Scan Desk</h2>
+        <h2>Rider Pickup &amp; Delivery Desk</h2>
         <div class="sub">${safe(myRiderProfile.name)} · ${safe(myRiderProfile.vehicleNumber)}</div>
       </div>
       <button type="button" class="btn btn-outline" onclick="loadRiderOrders()">↻ Refresh</button>
     </div>
-    <div class="filter-bar" style="margin-top:8px">
+    <div class="rider-subtabs">
+      <button type="button" class="rider-subtab ${riderQueueTab==='pickup'?'active':''}" id="rTabPickup" onclick="switchRiderQueueTab('pickup')">📦 Pickup Section</button>
+      <button type="button" class="rider-subtab ${riderQueueTab==='delivery'?'active':''}" id="rTabDelivery" onclick="switchRiderQueueTab('delivery')">🛵 Delivery Section</button>
+    </div>
+    <div class="filter-bar" style="margin-top:4px">
       <input id="riderOrderSearch" placeholder="Search Order ID, parcel name, village..." oninput="filterRiderOrdersDom()">
       <button type="button" class="btn btn-primary" onclick="filterRiderOrdersDom()">Search</button>
     </div>
-    <div id="riderOrdersList">Loading assigned orders...</div>
+    <div id="riderOrdersList">Loading orders...</div>
   </div>`;
   loadRiderOrders();
 }
@@ -895,25 +903,37 @@ async function submitRiderRegistration(){
   try{
     await db.collection("gumaniHubRiders").doc(currentUser.uid).set(payload, {merge:true});
     myRiderProfile = payload;
-    showRegSuccessModal("Rider ID Generated", riderId, "Admin approval ke baad Rider Panel khul jayega.");
+    toast("Rider request bheji gayi: " + riderId); renderWorkspace();
   }catch(e){
     console.error("Rider reg error:", e);
     toast("Submit failed: " + (e.message || e.code || "Firestore error"));
   }
 }
 
+function switchRiderQueueTab(tab){
+  riderQueueTab = tab === "delivery" ? "delivery" : "pickup";
+  document.getElementById("rTabPickup")?.classList.toggle("active", riderQueueTab === "pickup");
+  document.getElementById("rTabDelivery")?.classList.toggle("active", riderQueueTab === "delivery");
+  filterRiderOrdersDom();
+}
+
 async function loadRiderOrders(){
   const box = document.getElementById("riderOrdersList");
   if(!box || !db) return;
   try{
-    const snap = await db.collection("gumaniHubOrders").limit(80).get();
-    const allowed = ["Confirmed","Packing"];
-    const rows = snap.docs
-      .map(d=>({id:d.id,...d.data()}))
-      .filter(o=>allowed.includes(String(o.status||"")) && !shouldHideFromSellerQueue(o));
-    if(!rows.length){ box.innerHTML = "<p class='sub'>Abhi koi pickup/delivery order nahi hai.</p>"; return; }
-    window._riderOrdersCache = rows;
-    renderRiderOrdersRows(rows);
+    const snap = await db.collection("gumaniHubOrders").limit(100).get();
+    const all = snap.docs.map(d=>({id:d.id,...d.data()}));
+    const pickupRows = all.filter(o=>["Confirmed","Packing"].includes(String(o.status||"")));
+    const deliveryRows = all.filter(o=>{
+      const st = String(o.status||"");
+      if(st === "Dispatched" || st === "Picked Up") return true;
+      if(st === "Delivered" && !isOrderExpiredFromRider(o)) return true;
+      return false;
+    });
+    window._riderPickupCache = pickupRows;
+    window._riderDeliveryCache = deliveryRows;
+    window._riderOrdersCache = riderQueueTab === "delivery" ? deliveryRows : pickupRows;
+    filterRiderOrdersDom();
   }catch(e){ box.innerHTML = "<p class='sub'>Orders load nahi hue.</p>"; }
 }
 
@@ -922,23 +942,25 @@ function renderRiderOrdersRows(rows){
   const box = document.getElementById("riderOrdersList");
   if(!box) return;
   box.innerHTML = rows.length ? rows.map(o=>{
-    const qr = o.qrToken || ("QR-" + o.id.slice(0,8).toUpperCase());
+    const pickupQr = getOrderPickupQrToken(o, o.id);
+    const deliveryQr = getOrderDeliveryQrToken(o, o.id);
     const st = String(o.status || "Pending");
     const isConfirmedLocked = st === "Confirmed";
     const isPackingReady = st === "Packing" && o.packetConfirmed === true;
     const isPicked = st === "Picked Up" || st === "Dispatched";
     const isDelivered = st === "Delivered";
+    const activeQr = isPicked ? deliveryQr : pickupQr;
     const itemsText = (o.items||[]).map(i=>`${safe(i.name)} × ${i.qty}`).join(", ") || "Parcel";
     const riderPhone = o.assignedRiderPhone || myRiderProfile?.phone || "";
     let actionHtml = `<span class="lock-pill">🔒 Locked</span>`;
     if(isConfirmedLocked){
       actionHtml = `<span class="lock-pill">🔒 Confirmed · Seller Packing Pending</span>`;
     }else if(isPackingReady){
-      actionHtml = `<button type="button" class="btn btn-primary" onclick="openRiderScanModal('${o.id}','pickup','${safe(qr)}')">Scan to Pickup</button>`;
+      actionHtml = `<button type="button" class="btn btn-primary" onclick="openRiderScanModal('${o.id}','pickup','${safe(pickupQr)}')">Scan to Pickup</button>`;
     }else if(st === "Packing"){
       actionHtml = `<span class="lock-pill">🔒 Awaiting Packet Confirm</span>`;
     }else if(isPicked){
-      actionHtml = `<button type="button" class="btn btn-green" onclick="openRiderScanModal('${o.id}','deliver','${safe(qr)}')">Scan &amp; Sign to Deliver</button>`;
+      actionHtml = `<button type="button" class="btn btn-green" onclick="openRiderScanModal('${o.id}','deliver','${safe(deliveryQr)}')">Scan &amp; Sign to Deliver</button>`;
     }else if(isDelivered){
       actionHtml = `<span class="lock-pill">🔒 Delivered</span> <span class="delivered-timer-pill">⏱ ${safe(formatRemainingHideMin(o))}</span>`;
     }
@@ -949,7 +971,7 @@ function renderRiderOrdersRows(rows){
         <span class="lock-pill">🔒 Locked</span>
         <small>Parcel: <b>${itemsText}</b></small>
         <small>${safe(o.customerName||'Customer')} · ${safe(o.customerPhone||'')} · ${safe(o.village||'')}</small>
-        <small>Rider Contact: <b>${safe(riderPhone||'—')}</b> · COD: <b>${money(o.subtotal||0)}</b> · QR: <code>${safe(qr)}</code></small>
+        <small>Rider Contact: <b>${safe(riderPhone||'—')}</b> · COD: <b>${money(o.subtotal||0)}</b> · ${isPicked?'Delivery QR':'Pickup QR'}: <code>${safe(activeQr)}</code></small>
       </div>
       <div class="actions-inline">${actionHtml}</div>
     </div>`;
@@ -957,7 +979,8 @@ function renderRiderOrdersRows(rows){
 }
 function filterRiderOrdersDom(){
   const q = (document.getElementById("riderOrderSearch")?.value||"").trim().toLowerCase();
-  const list = (window._riderOrdersCache||[]).filter(o=>{
+  const base = riderQueueTab === "delivery" ? (window._riderDeliveryCache||[]) : (window._riderPickupCache||[]);
+  const list = base.filter(o=>{
     const itemsText = (o.items||[]).map(i=>i.name).join(" ");
     return !q || `${o.id} ${itemsText} ${o.customerName||""} ${o.customerPhone||""} ${o.village||""}`.toLowerCase().includes(q);
   });
@@ -973,7 +996,7 @@ function extractAuthorizedQrToken(rawText){
   const t = String(rawText||"").trim().toUpperCase();
   if(!t) return "";
   // Only accept Gumani kart authorized QR tokens (e.g. GK-... or QR-... or exact match)
-  const m = t.match(/(?:GK|QR)-[A-Z0-9_-]{4,24}/);
+  const m = t.match(/(?:GK|PK|DL|QR)-[A-Z0-9_-]{4,24}/);
   return m ? m[0] : t;
 }
 function openRiderScanModal(orderId, mode, expectedQr){
@@ -1041,7 +1064,7 @@ async function startRiderCamera(orderId, mode, expectedQr){
       }catch(e){}
       const token = extractAuthorizedQrToken(decoded);
       if(token){
-        const isAuthPrefix = token.startsWith("GK-") || token.startsWith("QR-");
+        const isAuthPrefix = token.startsWith("GK-") || token.startsWith("PK-") || token.startsWith("DL-") || token.startsWith("QR-");
         if(!isAuthPrefix){
           status.textContent = "Rejected: Not an authorized Gumani kart QR!";
           _qrRaf = requestAnimationFrame(tick);
@@ -1098,12 +1121,16 @@ async function confirmRiderScan(orderId, mode, expectedQr){
   stopRiderCamera();
   const rawCode = (document.getElementById("scanQrInput")?.value||"").trim().toUpperCase();
   const code = extractAuthorizedQrToken(rawCode);
-  if(!code || code !== String(expectedQr).toUpperCase()){
-    toast("QR mismatch! Expected: " + expectedQr);
-    return;
-  }
   const snap = await db.collection("gumaniHubOrders").doc(orderId).get();
   const curOrder = snap.exists ? (snap.data()||{}) : {};
+  const expectedToken = mode === "deliver"
+    ? getOrderDeliveryQrToken(curOrder, orderId)
+    : getOrderPickupQrToken(curOrder, orderId);
+  const targetQr = expectedToken || String(expectedQr||"").toUpperCase();
+  if(!code || code !== targetQr){
+    toast("QR mismatch! Expected: " + targetQr);
+    return;
+  }
   if(mode === "pickup"){
     if(!canRoleTransitionOrder(curOrder, "rider", "Dispatched")){
       toast("Blocked: Seller packet confirmation ke baad hi pickup hoga");
@@ -1115,7 +1142,8 @@ async function confirmRiderScan(orderId, mode, expectedQr){
       pickedUpAt: firebase.firestore.FieldValue.serverTimestamp(),
       "statusHistory.Dispatched": new Date().toISOString()
     }));
-    toast("QR Verified -> Status Dispatched ✓");
+    toast("Pickup verified -> Moved to Delivery Section ✓");
+    riderQueueTab = "delivery";
     loadRiderOrders();
   }else{
     if(!canRoleTransitionOrder(curOrder, "rider", "Delivered")){
@@ -1128,6 +1156,7 @@ async function confirmRiderScan(orderId, mode, expectedQr){
     await withLoading(()=> db.collection("gumaniHubOrders").doc(orderId).update({
       status: "Delivered",
       qrUsed: true,
+      deliveryQrUsed: true,
       customerSignature: sigDataUrl,
       deliveredBy: currentUser.uid,
       statusLocked: true,
@@ -1233,7 +1262,7 @@ async function submitSellerRegistration(){
   try{
     await db.collection("gumaniHubSellers").doc(currentUser.uid).set(payload, {merge:true});
     mySellerProfile = payload;
-    showRegSuccessModal("Seller ID Generated", sellerId, "Admin approval ke baad Seller Panel khul jayega.");
+    toast("Seller request bheji gayi: " + sellerId); renderWorkspace();
   }catch(e){
     console.error("Seller reg error:", e);
     toast("Submit failed: " + (e.message || e.code || "Firestore error"));
@@ -1404,6 +1433,27 @@ function formatOrderDateTime(o){
   return d.toLocaleString("en-IN", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:true });
 }
 
+
+function generateDistinctQrToken(prefix){
+  const rnd = Math.random().toString(36).slice(2,6).toUpperCase();
+  const ts = Date.now().toString(36).slice(-4).toUpperCase();
+  return `${prefix}-${ts}${rnd}`;
+}
+function getOrderPickupQrToken(order, orderId){
+  return String(
+    order?.pickupQrToken ||
+    order?.packingQrToken ||
+    order?.qrToken ||
+    ("PK-" + String(orderId||"").slice(0,8).toUpperCase())
+  ).toUpperCase();
+}
+function getOrderDeliveryQrToken(order, orderId){
+  return String(
+    order?.deliveryQrToken ||
+    ("DL-" + String(orderId||"").slice(0,8).toUpperCase())
+  ).toUpperCase();
+}
+
 function getOrderQrToken(o, orderId){
   return String(o?.qrToken || ("QR-" + String(orderId||"").slice(0,8).toUpperCase())).toUpperCase();
 }
@@ -1419,7 +1469,8 @@ async function openSellerLabel(orderId, trk){
   }catch(e){ console.warn("Label fetch:", e); }
   finally{ hideLoader(); }
 
-  const qrToken = getOrderQrToken(o, orderId);
+  const qrToken = getOrderPickupQrToken(o, orderId);
+  const deliveryQrToken = getOrderDeliveryQrToken(o, orderId);
   const trackingId = o.trackingId || trk || ("TRK-GK-" + orderId.slice(0,6).toUpperCase());
   const orderTime = formatOrderDateTime(o);
   const itemsList = (o.items||[]).map(i=>`${safe(i.name)} × ${i.qty||1}`).join(", ") || "Parcel Item";
@@ -1472,7 +1523,7 @@ async function openSellerLabel(orderId, trk){
             <div class="amz-qr-box" id="sellerQrCanvasBox"></div>
             <div style="font-size:11px;line-height:1.4">
               <b style="font-family:monospace;font-size:12.5px;color:#0f172a">${safe(qrToken)}</b><br>
-              Rider is QR ko scan karke hi <b>Dispatched</b> karega.<br>
+              Packing/Pickup QR (Delivery QR alag hai: <code style="font-size:10px">${safe(deliveryQrToken)}</code>).<br>
               <span style="color:#15803d;font-weight:800">Original Seller Proof</span>
             </div>
           </div>
@@ -1645,14 +1696,22 @@ async function packAndRequestRider(orderId, trk){
     toast("Blocked: Pehle Admin call confirmation zaroori hai");
     return;
   }
-  const qrToken = "QR-" + Math.random().toString(36).slice(2,8).toUpperCase();
+  const existingSnap = await db.collection("gumaniHubOrders").doc(orderId).get();
+  const existing = existingSnap.exists ? (existingSnap.data()||{}) : {};
+  const pickupQrToken = existing.pickupQrToken || existing.qrToken || generateDistinctQrToken("PK");
+  const deliveryQrToken = existing.deliveryQrToken && existing.deliveryQrToken !== pickupQrToken
+    ? existing.deliveryQrToken
+    : generateDistinctQrToken("DL");
   await withLoading(()=> db.collection("gumaniHubOrders").doc(orderId).update({
     status: "Packing",
     packetConfirmed: true,
     riderRequested: true,
     trackingId: trk,
-    qrToken,
+    qrToken: pickupQrToken,
+    pickupQrToken,
+    deliveryQrToken,
     qrUsed: false,
+    deliveryQrUsed: false,
     packedBy: currentUser.uid,
     packedAt: firebase.firestore.FieldValue.serverTimestamp(),
     "statusHistory.Packing": new Date().toISOString()
@@ -1899,9 +1958,25 @@ async function renderAdminPortal(box){
   if(adminTab === "approvals"){
     const riders = rSnap.docs.map(d=>({id:d.id,...d.data()}));
     const sellers = sSnap.docs.map(d=>({id:d.id,...d.data()}));
+    const rHtml = riders.map(r=>{
+      const isApp = String(r.status||"").toLowerCase() === "approved";
+      const btns = isApp
+        ? `<button class="btn btn-red" onclick="deleteRoleAccount('gumaniHubRiders','${r.id}')">Delete</button>`
+        : `<button class="btn btn-green" onclick="setRoleApproval('gumaniHubRiders','${r.id}','Approved')">Approve</button><button class="btn btn-red" onclick="setRoleApproval('gumaniHubRiders','${r.id}','Rejected')">Reject</button>`;
+      return `<div class="list-item"><div><b>${safe(r.name)}</b> <span class="badge ${isApp?'b-approved':'b-pending'}">${safe(r.status||'Pending')}</span><small>${safe(r.email)} · ${safe(r.vehicleNumber)} · ${safe(r.phone)}</small></div><div class="actions-inline">${btns}</div></div>`;
+    }).join("") || "<p class='sub'>No riders.</p>";
+
+    const sHtml = sellers.map(sl=>{
+      const isApp = String(sl.status||"").toLowerCase() === "approved";
+      const btns = isApp
+        ? `<button class="btn btn-red" onclick="deleteRoleAccount('gumaniHubSellers','${sl.id}')">Delete</button>`
+        : `<button class="btn btn-green" onclick="setRoleApproval('gumaniHubSellers','${sl.id}','Approved')">Approve</button><button class="btn btn-red" onclick="setRoleApproval('gumaniHubSellers','${sl.id}','Rejected')">Reject</button>`;
+      return `<div class="list-item"><div><b>${safe(sl.shopName)}</b> <span class="badge ${isApp?'b-approved':'b-pending'}">${safe(sl.status||'Pending')}</span><small>${safe(sl.email)} · ${safe(sl.ownerName)} · ${safe(sl.phone)}</small></div><div class="actions-inline">${btns}</div></div>`;
+    }).join("") || "<p class='sub'>No sellers.</p>";
+
     tabBody.innerHTML = `
-      <div class="card"><h3>Rider Approvals</h3>${riders.map(r=>`<div class="list-item"><div><b>${safe(r.name)}</b> <span class="badge b-pending">${safe(r.status)}</span><small>${safe(r.email)} · ${safe(r.vehicleNumber)} · ${safe(r.phone)}</small></div><div class="actions-inline"><button class="btn btn-green" onclick="setRoleApproval('gumaniHubRiders','${r.id}','Approved')">Approve</button><button class="btn btn-red" onclick="setRoleApproval('gumaniHubRiders','${r.id}','Rejected')">Reject</button></div></div>`).join("")||"<p class='sub'>No riders.</p>"}</div>
-      <div class="card"><h3>Seller Approvals</h3>${sellers.map(sl=>`<div class="list-item"><div><b>${safe(sl.shopName)}</b> <span class="badge b-pending">${safe(sl.status)}</span><small>${safe(sl.email)} · ${safe(sl.ownerName)} · ${safe(sl.phone)}</small></div><div class="actions-inline"><button class="btn btn-green" onclick="setRoleApproval('gumaniHubSellers','${sl.id}','Approved')">Approve</button><button class="btn btn-red" onclick="setRoleApproval('gumaniHubSellers','${sl.id}','Rejected')">Reject</button></div></div>`).join("")||"<p class='sub'>No sellers.</p>"}</div>`;
+      <div class="card"><h3>Rider Approvals</h3>${rHtml}</div>
+      <div class="card"><h3>Seller Approvals</h3>${sHtml}</div>`;
   }else if(adminTab === "orders"){
     const approvedRiders = rSnap.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.status==="Approved");
     tabBody.innerHTML = `<div class="card">
@@ -2071,6 +2146,11 @@ function filterAdminOrdersDom(){
   </div>`).join("") : "<p class='sub'>No matching orders.</p>";
 }
 
+async function deleteRoleAccount(col, uid){
+  await withLoading(()=> db.collection(col).doc(uid).delete());
+  toast("Deleted ✓");
+  renderWorkspace();
+}
 async function setRoleApproval(col, uid, status){
   await db.collection(col).doc(uid).update({status, approvedAt:firebase.firestore.FieldValue.serverTimestamp()});
   toast(status + " ✓");

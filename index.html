@@ -474,6 +474,47 @@ body{
 .backup-box h4{margin:0 0 6px;color:var(--gk-navy);font-family:Manrope,sans-serif;font-size:15px}
 .backup-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
 
+
+.call-hist-box{
+  margin-top:12px;border:1.5px solid #cbd5e1;background:#f8fafc;
+  border-radius:16px;padding:13px 14px;
+}
+.call-hist-box h4{margin:0 0 8px;font-family:Manrope,sans-serif;font-size:13.5px;color:var(--gk-navy)}
+.call-log-row{
+  display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;
+  padding:8px 10px;border-radius:12px;background:#fff;border:1px solid #e2e8f0;margin-bottom:6px;font-size:12px;
+}
+.badge.b-failed{background:#fee2e2;color:#991b1b}
+
+
+body.in-panel .topbar,
+body.in-panel .top-actions,
+body.in-panel #userPill,
+body.in-panel #signOutBtn,
+body.in-panel .portal-focus-bar .actions-inline{
+  display:none !important;
+}
+body.in-panel .container{
+  padding-top:12px;
+}
+
+
+.ledger-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px;margin-top:10px}
+.ledger-card{
+  background:linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);
+  border:1.5px solid var(--gk-border);border-radius:18px;padding:15px 16px;
+  box-shadow:var(--gk-shadow-sm);
+}
+.ledger-card b{font-family:Manrope,sans-serif;font-size:15px;color:var(--gk-navy)}
+.paid-pill{
+  font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;
+  background:#dcfce7;color:#166534;border:1px solid #86efac;
+}
+.due-pill{
+  font-size:11px;font-weight:900;padding:3px 9px;border-radius:999px;
+  background:#fef3c7;color:#92400e;border:1px solid #fcd34d;
+}
+
 </style>
 </head>
 <body>
@@ -1110,7 +1151,6 @@ async function loadRoleProfiles(){
 function buildSideNavHtml(counts){
   const isAdm = activePortal === "admin";
   const isSel = activePortal === "seller";
-  const isRid = activePortal === "rider";
   const items = isAdm ? [
     { key:"approvals", ico:"✅", label:"Approvals", cnt: (counts.riders||0)+(counts.sellers||0) },
     { key:"orders",    ico:"📞", label:"Order Confirm", cnt: counts.orders||0 },
@@ -1121,6 +1161,7 @@ function buildSideNavHtml(counts){
     { key:"help",      ico:"🎧", label:"Help Desk", cnt: counts.tickets||0 }
   ] : isSel ? [
     { key:"orders",    ico:"📦", label:"Order Confirm", cnt: counts.sellerOrders ?? "" },
+    { key:"ledger",    ico:"📒", label:"Sent Ledger", cnt: "" },
     { key:"upload",    ico:"➕", label:"Add Product", cnt: "" },
     { key:"label",     ico:"🏷️", label:"Label & QR", cnt: "" }
   ] : [
@@ -1129,28 +1170,18 @@ function buildSideNavHtml(counts){
     { key:"profile",   ico:"🪪", label:"Rider Profile", cnt: "" }
   ];
   const curKey = isAdm ? adminTab : isSel ? sellerTab : riderTab;
-  const roleSwitch = `
-    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px">
-      <button type="button" class="btn ${isRid?'btn-primary':'btn-outline'}" style="padding:7px 4px;font-size:11px" onclick="switchSideSection('rider','orders')">Rider</button>
-      <button type="button" class="btn ${isSel?'btn-primary':'btn-outline'}" style="padding:7px 4px;font-size:11px" onclick="switchSideSection('seller','orders')">Seller</button>
-      <button type="button" class="btn ${isAdm?'btn-primary':'btn-outline'}" style="padding:7px 4px;font-size:11px" onclick="switchSideSection('admin','approvals')">Admin</button>
-    </div>`;
+  const panelTitle = isAdm ? "Admin Panel" : isSel ? "Seller Panel" : "Rider Panel";
   return `<aside class="gk-side-rail" id="gkSideRail">
     <div class="gk-side-head">
-      <b>GK Side Panel</b>
+      <b>${panelTitle}</b>
       <button type="button" class="btn btn-outline" style="padding:5px 9px;font-size:11px" onclick="toggleSideDrawer(false)">✕</button>
     </div>
-    ${roleSwitch}
     <nav class="gk-nav-list">
       ${items.map(it=>`<button type="button" class="gk-nav-item ${curKey===it.key?'active':''}" onclick="switchSideSection('${activePortal}','${it.key}')">
         <span>${it.ico} ${it.label}</span>
         ${it.cnt!==""?`<span class="gk-nav-count">${it.cnt}</span>`:""}
       </button>`).join("")}
     </nav>
-    <div class="gk-side-foot">
-      <button type="button" class="btn btn-outline" onclick="exitToPortalHub()">⇄ All Portals</button>
-      <button type="button" class="btn btn-red" onclick="signOutHub()">Logout</button>
-    </div>
   </aside>`;
 }
 
@@ -1180,12 +1211,7 @@ function renderWorkspace(){
       <span style="font-size:24px">${meta.icon}</span>
       <div>
         <b>${meta.name}</b>
-        <div class="sub" style="margin:0">${safe(currentUser.email||'')}</div>
       </div>
-    </div>
-    <div class="actions-inline">
-      <button type="button" class="btn btn-outline" onclick="exitToPortalHub()">⇄ Switch Panel</button>
-      <button type="button" class="btn btn-red" onclick="signOutHub()">Logout</button>
     </div>
   </div>`;
   const shell = document.createElement("div");
@@ -1366,7 +1392,7 @@ async function loadRiderOrders(){
     const pickupRows = all.filter(o=>["Confirmed","Packing"].includes(String(o.status||"")));
     const deliveryRows = all.filter(o=>{
       const st = String(o.status||"");
-      if(st === "Dispatched" || st === "Picked Up") return true;
+      if(st === "Dispatched" || st === "Picked Up" || st === "Delivery Failed") return true;
       if(st === "Delivered" && !isOrderExpiredFromRider(o)) return true;
       return false;
     });
@@ -1389,9 +1415,18 @@ function renderRiderOrdersRows(rows){
     const isPackingReady = st === "Packing" && o.packetConfirmed === true;
     const isPicked = st === "Picked Up" || st === "Dispatched";
     const isDelivered = st === "Delivered";
-    const activeQr = isPicked ? deliveryQr : pickupQr;
+    const isFailed = st === "Delivery Failed";
     const itemsText = (o.items||[]).map(i=>`${safe(i.name)} × ${i.qty}`).join(", ") || "Parcel";
     const riderPhone = o.assignedRiderPhone || myRiderProfile?.phone || "";
+    const custPhone = String(o.customerPhone || "").trim();
+    const telHref = formatPhoneHref(custPhone);
+    const callBtnHtml = custPhone
+      ? `<a class="btn btn-outline" href="${safe(telHref)}" style="text-decoration:none" onclick="logRiderCallAttempt('${o.id}','${safe(custPhone)}')">📞 Calling</a>`
+      : `<button type="button" class="btn btn-outline" onclick="openRiderFailDeliveryModal('${o.id}')">📞 No Number</button>`;
+    const callLogs = Array.isArray(o.callLogs) ? o.callLogs : [];
+    const callHistHtml = callLogs.length
+      ? `<div class="call-hist-box"><h4>📞 Calling History (${callLogs.length})</h4>${callLogs.slice().reverse().map(c=>`<div class="call-log-row"><span><b>${safe(c.customerPhone||'—')}</b> · ${safe(c.riderName||'Rider')}</span><small>${safe(String(c.calledAt||'').replace('T',' ').slice(0,16))}</small></div>`).join("")}</div>`
+      : "";
     let actionHtml = `<span class="lock-pill">🔒 Locked</span>`;
     if(isConfirmedLocked){
       actionHtml = `<span class="lock-pill">🔒 Confirmed · Seller Packing Pending</span>`;
@@ -1400,18 +1435,22 @@ function renderRiderOrdersRows(rows){
     }else if(st === "Packing"){
       actionHtml = `<span class="lock-pill">🔒 Awaiting Packet Confirm</span>`;
     }else if(isPicked){
-      actionHtml = `<button type="button" class="btn btn-green" onclick="openRiderScanModal('${o.id}','deliver','${safe(deliveryQr)}')">Scan &amp; Sign to Deliver</button>`;
+      actionHtml = `<button type="button" class="btn btn-green" onclick="openRiderScanModal('${o.id}','deliver','${safe(deliveryQr)}')">Scan &amp; Sign to Deliver</button>${callBtnHtml}<button type="button" class="btn btn-red" onclick="openRiderFailDeliveryModal('${o.id}')">Delivery Failed</button>`;
+    }else if(isFailed){
+      actionHtml = `<span class="badge b-failed">Delivery Failed</span>${callBtnHtml}`;
     }else if(isDelivered){
       actionHtml = `<span class="lock-pill">🔒 Delivered</span> <span class="delivered-timer-pill">⏱ ${safe(formatRemainingHideMin(o))}</span>`;
     }
     return `<div class="list-item">
-      <div>
+      <div style="flex:1;min-width:240px">
         <b>Order #${safe(o.id.slice(0,8).toUpperCase())}</b>
-        <span class="badge ${isDelivered?'b-delivered':isPicked?'b-picked':'b-pending'}">${safe(st)}</span>
+        <span class="badge ${isDelivered?'b-delivered':isFailed?'b-failed':isPicked?'b-picked':'b-pending'}">${safe(st)}</span>
         <span class="lock-pill">🔒 Locked</span>
         <small>Parcel: <b>${itemsText}</b></small>
-        <small>${safe(o.customerName||'Customer')} · ${safe(o.customerPhone||'')} · ${safe(o.village||'')}</small>
+        <small>${safe(o.customerName||'Customer')} · ${safe(custPhone||'No phone')} · ${safe(o.village||'')}</small>
         <small>Rider Contact: <b>${safe(riderPhone||'—')}</b> · COD: <b>${money(o.subtotal||0)}</b> · ${isPicked?'Ask Customer for Delivery QR':'Scan Seller Label Pickup QR'}</small>
+        ${isFailed && o.failureReason ? `<small style="color:#991b1b"><b>Reason:</b> ${safe(o.failureReason)}${o.failureNote?' · '+safe(o.failureNote):''}</small>` : ""}
+        ${callHistHtml}
       </div>
       <div class="actions-inline">${actionHtml}</div>
     </div>`;
@@ -1532,6 +1571,73 @@ async function startRiderCamera(orderId, mode, expectedQr){
   }
 }
 
+
+function formatPhoneHref(phone){
+  const clean = String(phone || "").replace(/[^0-9+]/g, "");
+  return clean ? ("tel:" + clean) : "";
+}
+
+async function logRiderCallAttempt(orderId, customerPhone){
+  if(!db || !currentUser || !orderId) return;
+  const entry = {
+    orderId,
+    riderUid: currentUser.uid,
+    riderName: myRiderProfile?.name || currentUser.email || "Rider",
+    customerPhone: customerPhone || "",
+    calledAt: new Date().toISOString()
+  };
+  try{
+    await db.collection("gumaniHubOrders").doc(orderId).update({
+      callLogs: firebase.firestore.FieldValue.arrayUnion(entry),
+      lastCallAt: firebase.firestore.FieldValue.serverTimestamp(),
+      callAttemptCount: firebase.firestore.FieldValue.increment(1)
+    });
+    toast("Call logged in Calling History ✓");
+    loadRiderOrders();
+  }catch(e){
+    console.warn("Call log failed:", e);
+  }
+}
+
+function openRiderFailDeliveryModal(orderId){
+  const box = document.getElementById("riderOrdersList");
+  if(!box) return;
+  box.innerHTML = `<div class="card" style="background:#fef2f2;border:1.5px solid #fecaca">
+    <h3 style="color:#991b1b;margin:0 0 6px">Mark Delivery Failed — #${safe(String(orderId).slice(0,8).toUpperCase())}</h3>
+    <div class="sub">Number galat hai ya customer reach nahi ho pa raha to reason chunein aur Delivery Failed mark karein.</div>
+    <label class="field"><span>Failure Reason *</span>
+      <select id="failReasonSelect">
+        <option value="Wrong / Invalid Phone Number">Wrong / Invalid Phone Number</option>
+        <option value="Customer Not Reachable / Switched Off">Customer Not Reachable / Switched Off</option>
+        <option value="Location Not Found / Incomplete Address">Location Not Found / Incomplete Address</option>
+        <option value="Customer Refused / Unavailable">Customer Refused / Unavailable</option>
+      </select>
+    </label>
+    <label class="field"><span>Short Note (Optional)</span><input id="failNoteInput" placeholder="e.g. Call 2 baar kiya, switch off"></label>
+    <div class="actions-inline" style="margin-top:10px">
+      <button type="button" class="btn btn-red" onclick="confirmRiderDeliveryFailed('${safe(orderId)}')">Confirm Delivery Failed</button>
+      <button type="button" class="btn btn-outline" onclick="loadRiderOrders()">Cancel</button>
+    </div>
+  </div>`;
+}
+
+async function confirmRiderDeliveryFailed(orderId){
+  if(!db || !currentUser || !orderId) return;
+  const reason = (document.getElementById("failReasonSelect")?.value || "Customer Not Reachable").trim();
+  const note = (document.getElementById("failNoteInput")?.value || "").trim();
+  await withLoading(()=> db.collection("gumaniHubOrders").doc(orderId).update({
+    status: "Delivery Failed",
+    deliveryFailed: true,
+    failureReason: reason,
+    failureNote: note,
+    failedBy: currentUser.uid,
+    failedAt: firebase.firestore.FieldValue.serverTimestamp(),
+    "statusHistory.Delivery Failed": new Date().toISOString()
+  }));
+  toast("Order marked as Delivery Failed ✓");
+  loadRiderOrders();
+}
+
 function initSignaturePad(){
   const c = document.getElementById("sigCanvas");
   if(!c) return;
@@ -1609,6 +1715,107 @@ async function confirmRiderScan(orderId, mode, expectedQr){
 }
 
 /* ================= SELLER PORTAL ================= */
+
+function getOrderDayKey(o){
+  const raw = o?.packedAt || o?.confirmedAt || o?.createdAt || o?.deliveredAt;
+  let d = null;
+  if(raw && typeof raw.toDate === "function") d = raw.toDate();
+  else if(raw && typeof raw.seconds === "number") d = new Date(raw.seconds * 1000);
+  else if(typeof raw === "number" || typeof raw === "string") d = new Date(raw);
+  if(!d || Number.isNaN(d.getTime())) d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth()+1).padStart(2,"0");
+  const day = String(d.getDate()).padStart(2,"0");
+  return `${y}-${m}-${day}`;
+}
+
+function getOrderSellerKey(o){
+  return String(o?.packedBy || o?.sellerUid || mySellerProfile?.uid || "gumani-grocery");
+}
+
+function computeSellerDailyLedgers(orders, sellersList, settlements){
+  const sellerMeta = new Map();
+  (sellersList||[]).forEach(s=>{
+    const k = String(s.uid || s.id || "");
+    if(k) sellerMeta.set(k, s.shopName || s.ownerName || s.email || "Seller");
+  });
+  if(mySellerProfile?.uid){
+    sellerMeta.set(String(mySellerProfile.uid), mySellerProfile.shopName || "My Store");
+  }
+
+  const paidMap = new Map();
+  (settlements||[]).forEach(st=>{
+    const k = `${String(st.sellerKey||"")}__${String(st.dayKey||"")}`;
+    paidMap.set(k, (paidMap.get(k) || 0) + Number(st.amountPaid || 0));
+  });
+
+  const groups = new Map();
+  (orders||[]).forEach(o=>{
+    const st = String(o?.status || "");
+    if(!["Packing","Dispatched","Picked Up","Delivered"].includes(st) && !o?.packetConfirmed) return;
+    const sellerKey = getOrderSellerKey(o);
+    const dayKey = getOrderDayKey(o);
+    const key = `${sellerKey}__${dayKey}`;
+    if(!groups.has(key)){
+      groups.set(key, {
+        key,
+        sellerKey,
+        sellerName: sellerMeta.get(sellerKey) || o.sellerName || "Gumani kart Seller",
+        dayKey,
+        orderIds: [],
+        itemNames: [],
+        totalUnits: 0,
+        grossAmount: 0,
+        deliveredCount: 0,
+        dispatchedCount: 0
+      });
+    }
+    const g = groups.get(key);
+    const shortId = "#" + String(o.id || "").slice(0,8).toUpperCase();
+    if(!g.orderIds.includes(shortId)) g.orderIds.push(shortId);
+    const items = Array.isArray(o.items) ? o.items : [];
+    items.forEach(it=>{
+      const qty = Number(it.qty || 1) || 1;
+      g.totalUnits += qty;
+      const label = `${it.name || "Item"} × ${qty}`;
+      if(!g.itemNames.includes(label)) g.itemNames.push(label);
+    });
+    g.grossAmount += Number(o.subtotal || o.total || 0);
+    if(st === "Delivered") g.deliveredCount += 1;
+    else g.dispatchedCount += 1;
+  });
+
+  return Array.from(groups.values()).map(g=>{
+    const alreadyPaid = paidMap.get(g.key) || 0;
+    const dueAmount = Math.max(0, g.grossAmount - alreadyPaid);
+    const isSettled = g.grossAmount > 0 && dueAmount <= 0;
+    return { ...g, alreadyPaid, dueAmount, isSettled };
+  }).sort((a,b)=> b.dayKey.localeCompare(a.dayKey) || b.grossAmount - a.grossAmount);
+}
+
+async function markSellerDayPayment(sellerKey, sellerName, dayKey, dueAmount, grossAmount){
+  if(!db || !currentUser || !isAuthorizedAdmin(currentUser)){ toast("Unauthorized"); return; }
+  const amt = Math.max(0, Number(dueAmount || 0));
+  if(amt <= 0){ toast("Is din ka payment already clear hai"); return; }
+  const ok = confirm(`Confirm Payment of ${money(amt)} to ${sellerName} for ${dayKey}?`);
+  if(!ok) return;
+  const docId = `settle-${dayKey}-${String(sellerKey).slice(0,12)}-${Date.now()}`;
+  await withLoading(()=> db.collection("gumaniHubSellerSettlements").doc(docId).set({
+    settlementId: docId,
+    sellerKey,
+    sellerName,
+    dayKey,
+    grossAmount: Number(grossAmount || amt),
+    amountPaid: amt,
+    status: "Paid",
+    paidBy: currentUser.email,
+    paidAt: firebase.firestore.FieldValue.serverTimestamp(),
+    paidAtIso: new Date().toISOString()
+  }));
+  toast(`Payment recorded: ${money(amt)} for ${sellerName} (${dayKey}) ✓`);
+  renderWorkspace();
+}
+
 async function renderSellerPortal(box){
   if(!mySellerProfile){
     box.innerHTML = `<div class="card" style="max-width:620px;margin:0 auto">
@@ -1653,6 +1860,49 @@ async function renderSellerPortal(box){
       <div class="actions-inline" style="margin-top:10px">
         <button type="button" class="btn btn-outline" onclick="verifyAndPreviewCatalogUrl('sp')">Verify URL</button>
         <button type="button" class="btn btn-primary" onclick="sellerAddProduct()">+ Upload Verified Catalog</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if(sellerTab === "ledger"){
+    const [oSnap, sSnap] = await Promise.all([
+      safeGetDocs("gumaniHubOrders"),
+      safeGetDocs("gumaniHubSellerSettlements")
+    ]);
+    const orders = oSnap.docs.map(d=>({id:d.id,...d.data()}));
+    const settlements = sSnap.docs.map(d=>({id:d.id,...d.data()}));
+    const myLedgers = computeSellerDailyLedgers(orders, [mySellerProfile], settlements)
+      .filter(g=> g.sellerKey === currentUser.uid || g.sellerKey === "gumani-grocery");
+    const todayKey = getOrderDayKey({ createdAt: new Date() });
+    const todayTotal = myLedgers.filter(g=>g.dayKey===todayKey).reduce((s,g)=>s+g.grossAmount,0);
+    const totalPaid = myLedgers.reduce((s,g)=>s+g.alreadyPaid,0);
+    const totalDue = myLedgers.reduce((s,g)=>s+g.dueAmount,0);
+    box.innerHTML = `<div class="card">
+      <div class="bar-head">
+        <div>
+          <h2 style="margin:0">Seller Sent Products &amp; Payment Ledger</h2>
+          <div class="sub" style="margin:2px 0 0">Aaj sham tak bheje gaye products, order IDs aur Admin payment status.</div>
+        </div>
+        <button type="button" class="btn btn-outline" onclick="renderWorkspace()">↻ Refresh</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-tile"><small>Today Sent Value</small><b>${money(todayTotal)}</b></div>
+        <div class="stat-tile"><small>Total Paid by Admin</small><b>${money(totalPaid)}</b></div>
+        <div class="stat-tile"><small>Pending Due</small><b>${money(totalDue)}</b></div>
+        <div class="stat-tile"><small>Ledger Days</small><b>${myLedgers.length}</b></div>
+      </div>
+      <div class="ledger-grid">
+        ${myLedgers.length ? myLedgers.map(g=>`<div class="ledger-card">
+          <div class="bar-head"><b>${safe(g.dayKey)}</b><span class="${g.isSettled?'paid-pill':'due-pill'}">${g.isSettled?'PAID ✓':'DUE'}</span></div>
+          <small>Orders (${g.orderIds.length}): <code>${safe(g.orderIds.join(", "))}</code></small>
+          <small>Units Sent: <b>${g.totalUnits}</b> · Delivered: <b>${g.deliveredCount}</b></small>
+          <small>Products: ${safe(g.itemNames.slice(0,8).join(", ") || "—")}</small>
+          <div class="payout-meta">
+            <span class="payout-pill">Total: ${money(g.grossAmount)}</span>
+            <span class="payout-pill green">Paid: ${money(g.alreadyPaid)}</span>
+            <span class="due-pill">Due: ${money(g.dueAmount)}</span>
+          </div>
+        </div>`).join("") : "<p class='sub'>Abhi koi dispatch ledger nahi hai.</p>"}
       </div>
     </div>`;
     return;
@@ -2581,6 +2831,15 @@ async function renderAdminPortal(box){
             ${renderChips(r.monthIds)}
           </div>`).join("") : "<p class='sub'>Abhi koi rider data nahi hai.</p>"}
         </div>
+        <div class="card" style="background:#f8fafc;margin-top:14px">
+          <div class="bar-head">
+            <div>
+              <h4 style="margin:0">🏪 Seller Daily Dispatch &amp; Payment Settlement</h4>
+              <div class="sub" style="margin:2px 0 0">Har seller ka din-wise सामान, order IDs aur ek-saath Payment button.</div>
+            </div>
+          </div>
+          <div id="adminSellerSettlementBox">Loading seller settlements...</div>
+        </div>
         <div class="backup-box">
           <h4>💾 Firebase Backup, Upload &amp; Restore</h4>
           <div class="sub" style="margin:0">Data delete karne se pehle JSON backup download karein ya Cloud Backup save karein. Zaroorat padne par upload/restore karein.</div>
@@ -2598,6 +2857,7 @@ async function renderAdminPortal(box){
           <button type="button" class="btn btn-red" onclick="wipeAllFirebaseCollections()">Wipe &amp; Refresh Entire Firebase</button>
         </div>
       </div>`;
+    loadAdminSellerSettlements();
     loadAdminCloudBackups();
   }else if(adminTab === "help"){
     const tickets = tSnap.docs.map(d=>({id:d.id,...d.data()}));
@@ -2724,6 +2984,37 @@ async function deleteProductDoc(id){
   toast("Product deleted ✓");
   renderWorkspace();
 }
+
+async function loadAdminSellerSettlements(){
+  const box = document.getElementById("adminSellerSettlementBox");
+  if(!box || !db) return;
+  const [oSnap, sSnap, stSnap] = await Promise.all([
+    safeGetDocs("gumaniHubOrders"),
+    safeGetDocs("gumaniHubSellers"),
+    safeGetDocs("gumaniHubSellerSettlements")
+  ]);
+  const orders = oSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const sellers = sSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const settlements = stSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const rows = computeSellerDailyLedgers(orders, sellers, settlements);
+  box.innerHTML = rows.length ? `<div class="ledger-grid">${rows.map(g=>`<div class="ledger-card">
+    <div class="bar-head"><b>${safe(g.sellerName)}</b><span class="${g.isSettled?'paid-pill':'due-pill'}">${g.isSettled?'PAID ✓':'DUE'}</span></div>
+    <small>Date: <b>${safe(g.dayKey)}</b> · Orders: <code>${safe(g.orderIds.join(", "))}</code></small>
+    <small>Units: <b>${g.totalUnits}</b> · Delivered: <b>${g.deliveredCount}</b></small>
+    <small>Items: ${safe(g.itemNames.slice(0,6).join(", ") || "—")}</small>
+    <div class="payout-meta">
+      <span class="payout-pill">Sale: ${money(g.grossAmount)}</span>
+      <span class="payout-pill green">Paid: ${money(g.alreadyPaid)}</span>
+      <span class="due-pill">Due: ${money(g.dueAmount)}</span>
+    </div>
+    <div class="actions-inline" style="margin-top:10px">
+      ${g.dueAmount > 0
+        ? `<button type="button" class="btn btn-green" onclick="markSellerDayPayment('${safe(g.sellerKey)}','${safe(g.sellerName)}','${safe(g.dayKey)}',${g.dueAmount},${g.grossAmount})">💸 Payment (${money(g.dueAmount)})</button>`
+        : `<span class="paid-pill">Settled ✓</span>`}
+    </div>
+  </div>`).join("")}</div>` : "<div class='sub' style='margin:0'>Abhi koi seller dispatch settlement pending nahi hai.</div>";
+}
+
 async function loadAdminCloudBackups(){
   const box = document.getElementById("adminCloudBackupsList");
   if(!box || !db) return;

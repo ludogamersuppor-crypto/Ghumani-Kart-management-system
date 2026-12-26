@@ -567,6 +567,91 @@ body{
   padding:12px 20px !important;
 }
 
+
+.amz-label{
+  width:100%;max-width:420px;margin:0 auto;background:#fff;color:#0f172a;
+  border:2px solid #0f172a;border-radius:6px;padding:14px;position:relative;overflow:hidden;
+  font-family:"DM Sans",Arial,sans-serif;box-shadow:0 10px 28px rgba(15,23,42,.12);
+}
+.amz-watermark{
+  position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;
+  font-size:38px;font-weight:900;letter-spacing:4px;color:rgba(15,39,68,.06);
+  transform:rotate(-28deg);user-select:none;text-align:center;line-height:1.1;
+}
+.amz-row{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.amz-head{border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:8px}
+.amz-brand{font-size:18px;font-weight:900;letter-spacing:-.3px;color:#0f172a}
+.amz-cod{background:#0f172a;color:#ffd43b;font-size:11px;font-weight:900;padding:4px 8px;border-radius:4px;white-space:nowrap}
+.amz-sec{position:relative;z-index:1;border-bottom:1.5px dashed #475569;padding:8px 0;font-size:12px;line-height:1.45}
+.amz-sec:last-child{border-bottom:0;padding-bottom:0}
+.amz-lbl{font-size:10px;font-weight:900;text-transform:uppercase;color:#475569;letter-spacing:.5px}
+.amz-qr-wrap{
+  display:flex;align-items:center;gap:12px;background:#f8fafc;border:1.5px solid #cbd5e1;
+  border-radius:6px;padding:8px;margin-top:6px;
+}
+.amz-qr-box{width:92px;height:92px;flex:0 0 92px;background:#fff;padding:4px;border:1px solid #cbd5e1;display:grid;place-items:center}
+.amz-qr-box img,.amz-qr-box canvas{width:100%!important;height:100%!important}
+
+
+/* v21 Side Panel Navigation (Admin, Seller, Rider) */
+.gk-shell{
+  display:grid;
+  grid-template-columns:256px minmax(0,1fr);
+  gap:16px;
+  align-items:start;
+}
+.gk-side-rail{
+  position:sticky;top:14px;
+  background:rgba(255,255,255,.96);
+  border:1.5px solid var(--gk-border);
+  border-radius:22px;
+  padding:14px;
+  box-shadow:var(--gk-shadow-sm);
+}
+.gk-side-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:4px 6px 12px;border-bottom:1px solid var(--gk-border-soft);margin-bottom:10px;
+}
+.gk-side-head b{font-family:Manrope,sans-serif;font-size:14px;color:var(--gk-navy)}
+.gk-nav-list{display:flex;flex-direction:column;gap:6px}
+.gk-nav-item{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 13px;border-radius:14px;border:1.5px solid transparent;
+  background:#f8fafc;color:var(--gk-navy);font-size:13px;font-weight:800;text-align:left;
+  transition:all .15s ease;
+}
+.gk-nav-item:hover{background:#eef4fc;border-color:#cbd5e1}
+.gk-nav-item.active{
+  background:linear-gradient(135deg,var(--gk-navy) 0%,var(--gk-blue) 100%);
+  color:#fff;box-shadow:0 8px 18px rgba(21,101,192,.22);
+}
+.gk-nav-count{
+  font-size:10.5px;padding:2px 8px;border-radius:999px;
+  background:rgba(15,39,68,.08);color:inherit;font-weight:900;
+}
+.gk-nav-item.active .gk-nav-count{background:rgba(255,255,255,.22);color:#fff}
+.gk-side-foot{
+  margin-top:12px;padding-top:10px;border-top:1px solid var(--gk-border-soft);
+  display:flex;flex-direction:column;gap:7px;
+}
+.gk-drawer-backdrop{
+  position:fixed;inset:0;z-index:650;background:rgba(15,23,42,.45);
+  backdrop-filter:blur(3px);display:none;
+}
+.gk-drawer-backdrop.show{display:block}
+.gk-mobile-menu-btn{display:none !important}
+
+@media(max-width:900px){
+  .gk-mobile-menu-btn{display:inline-flex !important;align-items:center;gap:6px}
+  .gk-shell{grid-template-columns:1fr}
+  .gk-side-rail{
+    position:fixed;top:0;left:0;bottom:0;width:min(82vw,290px);z-index:700;
+    border-radius:0 24px 24px 0;overflow-y:auto;
+    transform:translateX(-105%);transition:transform .22s ease;
+  }
+  body.drawer-open .gk-side-rail{transform:translateX(0)}
+}
+
 </style>
 </head>
 <body>
@@ -612,6 +697,7 @@ body{
   <div id="portalWorkspace"></div>
 </main>
 
+<div class="gk-drawer-backdrop" id="gkDrawerBackdrop" onclick="toggleSideDrawer(false)"></div>
 <div class="toast" id="toast"></div>
 <div class="gk-loader-overlay" id="gkLoaderOverlay" aria-hidden="true"><div class="gk-spinner-ring"></div></div>
 
@@ -630,6 +716,8 @@ body{
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script>
 const firebaseConfig = {
   apiKey: "AIzaSyDLHu0bo5AjP3unBvfsnWi5I91q5QvcVLA",
@@ -651,6 +739,23 @@ let auth = null, db = null, currentUser = null;
 let activePortal = "rider";
 let enteredPortal = null;
 let adminTab = "approvals";
+let sellerTab = "orders";
+let riderTab = "orders";
+
+function toggleSideDrawer(force){
+  const next = typeof force === "boolean" ? force : !document.body.classList.contains("drawer-open");
+  document.body.classList.toggle("drawer-open", next);
+  document.getElementById("gkDrawerBackdrop")?.classList.toggle("show", next);
+}
+function switchSideSection(role, tab){
+  activePortal = role;
+  enteredPortal = role;
+  if(role === "admin") adminTab = tab;
+  else if(role === "seller") sellerTab = tab;
+  else riderTab = tab;
+  toggleSideDrawer(false);
+  renderWorkspace();
+}
 let myRiderProfile = null;
 let mySellerProfile = null;
 let sigDrawing = false, sigHasStroke = false;
@@ -833,6 +938,51 @@ async function loadRoleProfiles(){
   }catch(e){ console.warn(e); }
 }
 
+function buildSideNavHtml(counts){
+  const isAdm = activePortal === "admin";
+  const isSel = activePortal === "seller";
+  const isRid = activePortal === "rider";
+  const items = isAdm ? [
+    { key:"approvals", ico:"✅", label:"Approvals", cnt: (counts.riders||0)+(counts.sellers||0) },
+    { key:"orders",    ico:"📞", label:"Order Confirm", cnt: counts.orders||0 },
+    { key:"catalog",   ico:"📦", label:"Catalog", cnt: counts.catalog||0 },
+    { key:"prices",    ico:"₹",  label:"Price Manager", cnt: "" },
+    { key:"coupons",   ico:"🎟️", label:"Coupons", cnt: "" },
+    { key:"help",      ico:"🎧", label:"Help Desk", cnt: counts.tickets||0 }
+  ] : isSel ? [
+    { key:"orders",    ico:"📦", label:"Order Confirm", cnt: counts.sellerOrders ?? "" },
+    { key:"upload",    ico:"➕", label:"Add Product", cnt: "" },
+    { key:"label",     ico:"🏷️", label:"Label & QR", cnt: "" }
+  ] : [
+    { key:"orders",    ico:"🛵", label:"Pickup & QR", cnt: counts.riderOrders ?? "" },
+    { key:"profile",   ico:"🪪", label:"Rider Profile", cnt: "" }
+  ];
+  const curKey = isAdm ? adminTab : isSel ? sellerTab : riderTab;
+  const roleSwitch = `
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-bottom:10px">
+      <button type="button" class="btn ${isRid?'btn-primary':'btn-outline'}" style="padding:7px 4px;font-size:11px" onclick="switchSideSection('rider','orders')">Rider</button>
+      <button type="button" class="btn ${isSel?'btn-primary':'btn-outline'}" style="padding:7px 4px;font-size:11px" onclick="switchSideSection('seller','orders')">Seller</button>
+      <button type="button" class="btn ${isAdm?'btn-primary':'btn-outline'}" style="padding:7px 4px;font-size:11px" onclick="switchSideSection('admin','approvals')">Admin</button>
+    </div>`;
+  return `<aside class="gk-side-rail" id="gkSideRail">
+    <div class="gk-side-head">
+      <b>GK Side Panel</b>
+      <button type="button" class="btn btn-outline" style="padding:5px 9px;font-size:11px" onclick="toggleSideDrawer(false)">✕</button>
+    </div>
+    ${roleSwitch}
+    <nav class="gk-nav-list">
+      ${items.map(it=>`<button type="button" class="gk-nav-item ${curKey===it.key?'active':''}" onclick="switchSideSection('${activePortal}','${it.key}')">
+        <span>${it.ico} ${it.label}</span>
+        ${it.cnt!==""?`<span class="gk-nav-count">${it.cnt}</span>`:""}
+      </button>`).join("")}
+    </nav>
+    <div class="gk-side-foot">
+      <button type="button" class="btn btn-outline" onclick="exitToPortalHub()">⇄ All Portals</button>
+      <button type="button" class="btn btn-red" onclick="signOutHub()">Logout</button>
+    </div>
+  </aside>`;
+}
+
 function renderWorkspace(){
   const box = document.getElementById("portalWorkspace");
   const panelMeta = {
@@ -843,6 +993,7 @@ function renderWorkspace(){
   const meta = panelMeta[activePortal] || panelMeta.rider;
   if(!currentUser){
     document.body.classList.remove("in-panel");
+    toggleSideDrawer(false);
     box.innerHTML = `<div class="card auth-box">
       <div style="font-size:38px;margin-bottom:6px">${meta.icon}</div>
       <h2>${meta.name} — Gmail Login</h2>
@@ -854,6 +1005,7 @@ function renderWorkspace(){
   document.body.classList.add("in-panel");
   const headerBar = `<div class="portal-focus-bar">
     <div class="portal-focus-title">
+      <button type="button" class="btn btn-outline gk-mobile-menu-btn" onclick="toggleSideDrawer()">☰ Menu</button>
       <span style="font-size:24px">${meta.icon}</span>
       <div>
         <b>${meta.name}</b>
@@ -865,10 +1017,16 @@ function renderWorkspace(){
       <button type="button" class="btn btn-red" onclick="signOutHub()">Logout</button>
     </div>
   </div>`;
+  const shell = document.createElement("div");
+  shell.className = "gk-shell";
+  shell.innerHTML = buildSideNavHtml(window._gkSideCounts || {});
   const inner = document.createElement("div");
+  inner.id = "gkMainSectionSlot";
+  shell.appendChild(inner);
+
   box.innerHTML = headerBar;
-  box.appendChild(inner);
-  inner.innerHTML = `<div class="card" style="text-align:center;color:#64748b">Loading panel...</div>`;
+  box.appendChild(shell);
+  inner.innerHTML = `<div class="card" style="text-align:center;color:#64748b">Loading section...</div>`;
   const run = async ()=>{
     try{
       if(activePortal === "rider") await renderRiderPortal(inner);
@@ -911,13 +1069,21 @@ async function renderRiderPortal(box){
     return;
   }
 
+  if(riderTab === "profile"){
+    box.innerHTML = `<div class="card">
+      <h2>Rider Profile</h2>
+      <p class="sub">ID: <code>${safe(myRiderProfile.riderId||"")}</code> · <span class="badge b-approved">Approved</span></p>
+      <div class="list-item"><div><b>${safe(myRiderProfile.name)}</b><small>Email: ${safe(myRiderProfile.email||currentUser.email)}</small><small>Mobile: ${safe(myRiderProfile.phone)} · Vehicle: ${safe(myRiderProfile.vehicleNumber)}</small><small>Zone: ${safe(myRiderProfile.zone||"Gumani")}</small></div></div>
+    </div>`;
+    return;
+  }
   box.innerHTML = `<div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
       <div>
-        <h2>Rider Profile — ${safe(myRiderProfile.name)} <code>${safe(myRiderProfile.riderId||"")}</code></h2>
-        <div class="sub">Contact: <b>${safe(myRiderProfile.phone)}</b> · Vehicle: <b>${safe(myRiderProfile.vehicleNumber)}</b> · <span class="badge b-approved">Approved</span></div>
+        <h2>Pickup &amp; QR Scan Desk</h2>
+        <div class="sub">${safe(myRiderProfile.name)} · ${safe(myRiderProfile.vehicleNumber)}</div>
       </div>
-      <button type="button" class="btn btn-outline" onclick="loadRiderOrders()">↻ Refresh Orders</button>
+      <button type="button" class="btn btn-outline" onclick="loadRiderOrders()">↻ Refresh</button>
     </div>
     <div class="filter-bar" style="margin-top:8px">
       <input id="riderOrderSearch" placeholder="Search Order ID, parcel name, village..." oninput="filterRiderOrdersDom()">
@@ -1232,28 +1398,45 @@ async function renderSellerPortal(box){
     </div>`;
     return;
   }
+  if(sellerTab === "upload"){
+    box.innerHTML = `<div class="card">
+      <h2>Add Verified Product — ${safe(mySellerProfile.shopName)}</h2>
+      <div class="row-3">
+        <label class="field"><span>Product Name *</span><input id="spName" placeholder="e.g. Chakki Atta 5kg" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
+        <label class="field"><span>Category</span><input id="spCat" value="Atta & Flour" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
+        <label class="field"><span>Unit</span><input id="spUnit" value="1 kg" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
+      </div>
+      <div class="row-3">
+        <label class="field"><span>Price (₹) *</span><input id="spPrice" type="number" placeholder="265" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
+        <label class="field"><span>MRP (₹)</span><input id="spMrp" type="number" placeholder="295" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
+        <label class="field"><span>Verified Image URL *</span><input id="spImg" placeholder="https://images.unsplash.com/..." oninput="verifyAndPreviewCatalogUrl('sp')"></label>
+      </div>
+      <label class="field"><span>Product Details / Summary *</span><textarea id="spDesc" rows="2" placeholder="Short description, quality, packaging summary..." oninput="verifyAndPreviewCatalogUrl('sp')"></textarea></label>
+      <div id="spPreviewBox" class="cat-preview-card"><div class="cat-preview-meta"><small>Verified HTTPS image URL dalte hi preview aur summary ban jayegi.</small></div></div>
+      <div class="actions-inline" style="margin-top:10px">
+        <button type="button" class="btn btn-outline" onclick="verifyAndPreviewCatalogUrl('sp')">Verify URL</button>
+        <button type="button" class="btn btn-primary" onclick="sellerAddProduct()">+ Upload Verified Catalog</button>
+      </div>
+    </div>`;
+    return;
+  }
+  if(sellerTab === "label"){
+    box.innerHTML = `<div class="card">
+      <div class="bar-head"><h3>Label &amp; QR Generator</h3><button type="button" class="btn btn-outline" onclick="loadSellerOrders()">Refresh</button></div>
+      <div id="sellerLabelPreview"><p class="sub">Order Confirm tab se kisi order ka Label button dabayein, ya neeche se list dekhein.</p></div>
+      <div id="sellerOrdersBox">Loading...</div>
+    </div>`;
+    loadSellerOrders();
+    return;
+  }
   box.innerHTML = `<div class="card">
-    <h2>Seller Panel — ${safe(mySellerProfile.shopName)} <code>${safe(mySellerProfile.sellerId||"")}</code> <span class="badge b-approved">Approved</span></h2>
-    <p class="sub">Catalog upload karein aur Admin-confirmed orders ko Packet (Requested for Rider) banayein.</p>
-    <div class="row-3">
-      <label class="field"><span>Product Name *</span><input id="spName" placeholder="e.g. Chakki Atta 5kg" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
-      <label class="field"><span>Category</span><input id="spCat" value="Atta & Flour" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
-      <label class="field"><span>Unit</span><input id="spUnit" value="1 kg" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
+    <div class="bar-head">
+      <div>
+        <h2 style="margin:0">Order Confirm &amp; Packing Desk</h2>
+        <div class="sub" style="margin:2px 0 0">${safe(mySellerProfile.shopName)} · <code>${safe(mySellerProfile.sellerId||"")}</code></div>
+      </div>
+      <button type="button" class="btn btn-outline" onclick="loadSellerOrders()">Refresh</button>
     </div>
-    <div class="row-3">
-      <label class="field"><span>Price (₹) *</span><input id="spPrice" type="number" placeholder="265" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
-      <label class="field"><span>MRP (₹)</span><input id="spMrp" type="number" placeholder="295" oninput="verifyAndPreviewCatalogUrl('sp')"></label>
-      <label class="field"><span>Verified Image URL *</span><input id="spImg" placeholder="https://images.unsplash.com/..." oninput="verifyAndPreviewCatalogUrl('sp')"></label>
-    </div>
-    <label class="field"><span>Product Details / Summary *</span><textarea id="spDesc" rows="2" placeholder="Short description, quality, packaging summary..." oninput="verifyAndPreviewCatalogUrl('sp')"></textarea></label>
-    <div id="spPreviewBox" class="cat-preview-card"><div class="cat-preview-meta"><small>Verified HTTPS image URL dalte hi preview aur summary ban jayegi.</small></div></div>
-    <div class="actions-inline" style="margin-top:10px">
-      <button type="button" class="btn btn-outline" onclick="verifyAndPreviewCatalogUrl('sp')">Verify URL</button>
-      <button type="button" class="btn btn-primary" onclick="sellerAddProduct()">+ Upload Verified Catalog</button>
-    </div>
-  </div>
-  <div class="card">
-    <div class="bar-head"><h3>Confirmed Orders Desk</h3><button type="button" class="btn btn-outline" onclick="loadSellerOrders()">Refresh</button></div>
     <div id="sellerLabelPreview"></div>
     <div id="sellerOrdersBox">Loading...</div>
   </div>`;
@@ -1442,15 +1625,248 @@ async function loadSellerOrders(){
   }
 }
 
-function openSellerLabel(orderId, trk){
+function formatOrderDateTime(o){
+  const raw = o?.createdAt || o?.orderedAt || o?.confirmedAt;
+  let d = null;
+  if(raw && typeof raw.toDate === "function") d = raw.toDate();
+  else if(raw && typeof raw.seconds === "number") d = new Date(raw.seconds * 1000);
+  else if(typeof raw === "string" || typeof raw === "number") d = new Date(raw);
+  if(!d || Number.isNaN(d.getTime())) d = new Date();
+  return d.toLocaleString("en-IN", { day:"2-digit", month:"short", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:true });
+}
+
+function getOrderQrToken(o, orderId){
+  return String(o?.qrToken || ("QR-" + String(orderId||"").slice(0,8).toUpperCase())).toUpperCase();
+}
+
+async function openSellerLabel(orderId, trk){
   const prev = document.getElementById("sellerLabelPreview");
-  if(!prev) return;
-  prev.innerHTML = `<div class="card" style="background:#fffbeb;border-color:#facc15;margin-bottom:12px">
-    <div class="bar-head"><b>Shipping Label (No Barcode)</b><button type="button" class="btn btn-outline" onclick="window.print()">Print</button></div>
-    <div style="font-size:13px"><b>Order:</b> #${safe(orderId.slice(0,8).toUpperCase())}</div>
-    <div style="font-size:14px;margin-top:4px"><b>Tracking ID:</b> <code>${safe(trk)}</code></div>
-    <div style="font-size:12px;color:#475569;margin-top:4px">Seller: ${safe(mySellerProfile?.shopName||'Gumani kart')} · Payment: COD</div>
-  </div>`;
+  if(!prev || !db) return;
+  showLoader();
+  let o = {};
+  try{
+    const doc = await db.collection("gumaniHubOrders").doc(orderId).get();
+    if(doc.exists) o = { id: doc.id, ...doc.data() };
+  }catch(e){ console.warn("Label fetch:", e); }
+  finally{ hideLoader(); }
+
+  const qrToken = getOrderQrToken(o, orderId);
+  const trackingId = o.trackingId || trk || ("TRK-GK-" + orderId.slice(0,6).toUpperCase());
+  const orderTime = formatOrderDateTime(o);
+  const itemsList = (o.items||[]).map(i=>`${safe(i.name)} × ${i.qty||1}`).join(", ") || "Parcel Item";
+  const sellerName = mySellerProfile?.shopName || o.sellerName || "Gumani kart Store";
+  const codAmt = money(o.subtotal || o.total || 0);
+  const custName = o.customerName || "Customer";
+  const custPhone = o.customerPhone || "—";
+  const custAddr = [o.address, o.village, o.landmark].filter(Boolean).join(", ") || "Gumani, Jharkhand";
+
+  prev.innerHTML = `
+    <div class="card" style="background:#f8fafc;border:1.5px solid #cbd5e1;margin-bottom:14px">
+      <div class="amz-label" id="amzLabelPrint">
+        <div class="amz-watermark">GUMANI HUB<br>GUMANI KART</div>
+        <div class="amz-row amz-head">
+          <div>
+            <div class="amz-brand">Gumani kart</div>
+            <div class="amz-lbl">Seller Verified Dispatch Label</div>
+          </div>
+          <div class="amz-cod">COD · ${codAmt}</div>
+        </div>
+        <div class="amz-sec">
+          <div class="amz-row">
+            <div>
+              <div class="amz-lbl">Order ID</div>
+              <b>#${safe(orderId.slice(0,8).toUpperCase())}</b>
+            </div>
+            <div style="text-align:right">
+              <div class="amz-lbl">Tracking ID</div>
+              <b style="font-family:monospace">${safe(trackingId)}</b>
+            </div>
+          </div>
+          <div style="margin-top:5px">
+            <div class="amz-lbl">Order Date &amp; Time</div>
+            <b>${safe(orderTime)}</b>
+          </div>
+        </div>
+        <div class="amz-sec">
+          <div class="amz-lbl">Deliver To (Customer Address)</div>
+          <b style="font-size:13px">${safe(custName)}</b> · <b>${safe(custPhone)}</b><br>
+          <span>${safe(custAddr)}</span>
+        </div>
+        <div class="amz-sec">
+          <div class="amz-lbl">Product Name / Items</div>
+          <b>${itemsList}</b>
+          <div style="margin-top:4px;font-size:11px;color:#475569">Seller: <b>${safe(sellerName)}</b></div>
+        </div>
+        <div class="amz-sec">
+          <div class="amz-lbl">Dispatch Verification QR (Rider Scan)</div>
+          <div class="amz-qr-wrap">
+            <div class="amz-qr-box" id="sellerQrCanvasBox"></div>
+            <div style="font-size:11px;line-height:1.4">
+              <b style="font-family:monospace;font-size:12.5px;color:#0f172a">${safe(qrToken)}</b><br>
+              Rider is QR ko scan karke hi <b>Dispatched</b> karega.<br>
+              <span style="color:#15803d;font-weight:800">Original Seller Proof</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="actions-inline" style="justify-content:center;margin-top:12px">
+        <button type="button" class="btn btn-primary" onclick="downloadSellerLabelPdf('${safe(orderId)}','${safe(trackingId)}','${safe(qrToken)}')">⬇ Download Label PDF</button>
+        <button type="button" class="btn btn-outline" onclick="window.print()">Print</button>
+        <button type="button" class="btn btn-red" onclick="document.getElementById('sellerLabelPreview').innerHTML=''">Close</button>
+      </div>
+    </div>`;
+
+  const qrBox = document.getElementById("sellerQrCanvasBox");
+  if(qrBox && window.QRCode){
+    qrBox.innerHTML = "";
+    new QRCode(qrBox, {
+      text: qrToken,
+      width: 82,
+      height: 82,
+      colorDark: "#0f172a",
+      colorLight: "#ffffff",
+      correctLevel: QRCode.CorrectLevel.H
+    });
+  }
+  window._lastLabelOrder = {
+    orderId, trackingId, qrToken, orderTime, itemsList: (o.items||[]).map(i=>`${i.name} x ${i.qty||1}`).join(", ") || "Parcel Item",
+    sellerName, codAmt: String(o.subtotal || o.total || 0), custName, custPhone, custAddr
+  };
+}
+
+async function downloadSellerLabelPdf(orderId, trackingId, qrToken){
+  if(!window.jspdf || !window.jspdf.jsPDF){
+    toast("PDF library load nahi hui — Print button use karein");
+    return;
+  }
+  const info = window._lastLabelOrder || { orderId, trackingId, qrToken };
+  const { jsPDF } = window.jspdf;
+  // Compact 4x6 inch thermal shipping label (101.6mm x 152.4mm) like Amazon / Flipkart
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: [101.6, 152.4] });
+
+  // Watermark
+  doc.setTextColor(232, 236, 242);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(24);
+  doc.text("GUMANI HUB", 50.8, 68, { align: "center", angle: 32 });
+  doc.text("GUMANI KART", 50.8, 92, { align: "center", angle: 32 });
+
+  // Outer border
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.7);
+  doc.rect(4, 4, 93.6, 144.4);
+
+  // Header
+  doc.setTextColor(15, 23, 42);
+  doc.setFontSize(14);
+  doc.setFont("helvetica", "bold");
+  doc.text("Gumani kart", 8, 13);
+  doc.setFontSize(7.5);
+  doc.setFont("helvetica", "normal");
+  doc.text("Seller Verified Shipping Label", 8, 17.5);
+
+  doc.setFillColor(15, 23, 42);
+  doc.rect(65, 7, 29, 10, "F");
+  doc.setTextColor(255, 212, 59);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  doc.text("COD Rs." + String(info.codAmt || 0), 79.5, 13.3, { align: "center" });
+
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.5);
+  doc.line(4, 21, 97.6, 21);
+
+  // Order & Tracking
+  doc.setTextColor(71, 85, 105);
+  doc.setFontSize(6.5);
+  doc.text("ORDER ID", 8, 26);
+  doc.text("TRACKING ID", 52, 26);
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.text("#" + String(info.orderId || orderId).slice(0,8).toUpperCase(), 8, 31);
+  doc.text(String(info.trackingId || trackingId), 52, 31);
+
+  doc.setTextColor(71, 85, 105);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.text("ORDER DATE & TIME", 8, 37);
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8);
+  doc.text(String(info.orderTime || new Date().toLocaleString("en-IN")), 8, 41.5);
+
+  doc.setLineDashPattern([1.2, 1.2], 0);
+  doc.line(4, 45, 97.6, 45);
+  doc.setLineDashPattern([], 0);
+
+  // Delivery Address
+  doc.setTextColor(71, 85, 105);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.5);
+  doc.text("DELIVER TO", 8, 50);
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(9.5);
+  doc.text(String(info.custName || "Customer") + "  |  " + String(info.custPhone || ""), 8, 55);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  const addrLines = doc.splitTextToSize(String(info.custAddr || "Gumani, Jharkhand"), 85);
+  doc.text(addrLines, 8, 60);
+
+  const afterAddrY = 62 + addrLines.length * 4;
+  doc.setLineDashPattern([1.2, 1.2], 0);
+  doc.line(4, afterAddrY, 97.6, afterAddrY);
+  doc.setLineDashPattern([], 0);
+
+  // Product Name & Seller
+  doc.setTextColor(71, 85, 105);
+  doc.setFontSize(6.5);
+  doc.text("PRODUCT NAME / ITEMS", 8, afterAddrY + 5);
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(8.5);
+  const itemLines = doc.splitTextToSize(String(info.itemsList || "Parcel Item"), 85);
+  doc.text(itemLines, 8, afterAddrY + 10);
+
+  const sellerY = afterAddrY + 12 + itemLines.length * 4;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(7.5);
+  doc.text("Seller: " + String(info.sellerName || "Gumani kart"), 8, sellerY);
+
+  // QR Scanner block
+  const qrTop = 104;
+  doc.setDrawColor(148, 163, 184);
+  doc.rect(8, qrTop, 85.6, 38);
+
+  const qrCanvas = document.querySelector("#sellerQrCanvasBox canvas");
+  const qrImg = document.querySelector("#sellerQrCanvasBox img");
+  let qrDataUrl = "";
+  if(qrCanvas && typeof qrCanvas.toDataURL === "function"){
+    qrDataUrl = qrCanvas.toDataURL("image/png");
+  }else if(qrImg && qrImg.src && qrImg.src.startsWith("data:image")){
+    qrDataUrl = qrImg.src;
+  }
+  if(qrDataUrl){
+    doc.addImage(qrDataUrl, "PNG", 11, qrTop + 4, 30, 30);
+  }
+  doc.setTextColor(15, 23, 42);
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(7);
+  doc.text("DISPATCH VERIFICATION QR", 45, qrTop + 11);
+  doc.setFontSize(10);
+  doc.text(String(info.qrToken || qrToken), 45, qrTop + 18);
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(6.8);
+  doc.text("Scan by Rider to mark", 45, qrTop + 24);
+  doc.text("order as Dispatched.", 45, qrTop + 28);
+  doc.setTextColor(21, 128, 61);
+  doc.setFont("helvetica", "bold");
+  doc.text("ORIGINAL SELLER PROOF", 45, qrTop + 34);
+
+  const fname = "GK-Label-" + String(orderId).slice(0,8).toUpperCase() + ".pdf";
+  doc.save(fname);
+  toast("Label PDF downloaded ✓");
 }
 
 async function packAndRequestRider(orderId, trk){
@@ -1700,14 +2116,7 @@ async function renderAdminPortal(box){
       <div class="stat-tile"><small>Active Accounts</small><b>${activeAccounts}</b></div>
       <div class="stat-tile"><small>Inactive / Pending</small><b>${inactiveAccounts}</b></div>
     </div>
-    <div class="tabs">
-      <button class="tab ${adminTab==='approvals'?'active':''}" onclick="adminTab='approvals';renderWorkspace()">Approvals (${rSnap.size+sSnap.size})</button>
-      <button class="tab ${adminTab==='orders'?'active':''}" onclick="adminTab='orders';renderWorkspace()">Orders &amp; Call Verify</button>
-      <button class="tab ${adminTab==='catalog'?'active':''}" onclick="adminTab='catalog';renderWorkspace()">Catalog (${BASE_CATALOG.length + pSnap.size})</button>
-      <button class="tab ${adminTab==='prices'?'active':''}" onclick="adminTab='prices';renderWorkspace()">Price Manager</button>
-      <button class="tab ${adminTab==='coupons'?'active':''}" onclick="adminTab='coupons';renderWorkspace()">Coupon Generator</button>
-      <button class="tab ${adminTab==='help'?'active':''}" onclick="adminTab='help';renderWorkspace()">Help Desk (${tSnap.size})</button>
-    </div>
+    <script>window._gkSideCounts = { riders:${rSnap.size}, sellers:${sSnap.size}, orders:${orders.length}, catalog:${BASE_CATALOG.length + pSnap.size}, tickets:${tSnap.size} };</script>
     <div id="adminTabBody"></div>`;
   const tabBody = document.getElementById("adminTabBody");
 
